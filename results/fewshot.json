@@ -1,0 +1,58 @@
+{
+  "alpha_validation_top1": {
+    "0.25": 28.2,
+    "0.5": 30.7,
+    "1.0": 33.4,
+    "2.0": 36.0,
+    "4.0": 36.3
+  },
+  "alpha": 4.0,
+  "by_shots": {
+    "0": {
+      "text only (zero-shot)": {
+        "top1": 25.4,
+        "top5": 47.4
+      }
+    },
+    "1": {
+      "examples only": {
+        "top1": 18.8,
+        "top5": 35.9
+      },
+      "text + examples": {
+        "top1": 23.4,
+        "top5": 43.5
+      }
+    },
+    "2": {
+      "examples only": {
+        "top1": 26.9,
+        "top5": 49.4
+      },
+      "text + examples": {
+        "top1": 31.1,
+        "top5": 55.6
+      }
+    },
+    "5": {
+      "examples only": {
+        "top1": 36.0,
+        "top5": 62.6
+      },
+      "text + examples": {
+        "top1": 37.9,
+        "top5": 65.8
+      }
+    },
+    "10": {
+      "examples only": {
+        "top1": 40.6,
+        "top5": 68.0
+      },
+      "text + examples": {
+        "top1": 41.4,
+        "top5": 69.7
+      }
+    }
+  }
+}
