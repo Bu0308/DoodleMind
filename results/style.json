@@ -1,0 +1,27 @@
+{
+  "n": 1725,
+  "width 1 px": {
+    "top1": 24.2,
+    "top5": 46.7
+  },
+  "width 3 px": {
+    "top1": 25.6,
+    "top5": 46.6
+  },
+  "width 6 px": {
+    "top1": 25.7,
+    "top5": 48.0
+  },
+  "width 10 px": {
+    "top1": 22.7,
+    "top5": 43.2
+  },
+  "width 16 px": {
+    "top1": 17.2,
+    "top5": 34.1
+  },
+  "white lines on black, 6 px": {
+    "top1": 24.8,
+    "top5": 44.6
+  }
+}
