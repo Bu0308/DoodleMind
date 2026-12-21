@@ -1,0 +1,7 @@
+{
+  "device": "mps",
+  "CLIP guess (seconds)": 0.038,
+  "BLIP caption": 0.467,
+  "BLIP answer": 0.149,
+  "BLIP heatmap": 0.153
+}

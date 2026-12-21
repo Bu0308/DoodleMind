@@ -1,0 +1,240 @@
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+{
+  "n": 1725,
+  "width 1 px": {
+    "top1": 24.2,
+    "top5": 46.7
+  },
+  "width 3 px": {
+    "top1": 25.6,
+    "top5": 46.6
+  },
+  "width 6 px": {
+    "top1": 25.7,
+    "top5": 48.0
+  },
+  "width 10 px": {
+    "top1": 22.7,
+    "top5": 43.2
+  },
+  "width 16 px": {
+    "top1": 17.2,
+    "top5": 34.1
+  },
+  "white lines on black, 6 px": {
+    "top1": 24.8,
+    "top5": 44.6
+  }
+}
+{
+  "alpha_validation_top1": {
+    "0.25": 28.2,
+    "0.5": 30.7,
+    "1.0": 33.4,
+    "2.0": 36.0,
+    "4.0": 36.3
+  },
+  "alpha": 4.0,
+  "by_shots": {
+    "0": {
+      "text only (zero-shot)": {
+        "top1": 25.4,
+        "top5": 47.4
+      }
+    },
+    "1": {
+      "examples only": {
+        "top1": 18.8,
+        "top5": 35.9
+      },
+      "text + examples": {
+        "top1": 23.4,
+        "top5": 43.5
+      }
+    },
+    "2": {
+      "examples only": {
+        "top1": 26.9,
+        "top5": 49.4
+      },
+      "text + examples": {
+        "top1": 31.1,
+        "top5": 55.6
+      }
+    },
+    "5": {
+      "examples only": {
+        "top1": 36.0,
+        "top5": 62.6
+      },
+      "text + examples": {
+        "top1": 37.9,
+        "top5": 65.8
+      }
+    },
+    "10": {
+      "examples only": {
+        "top1": 40.6,
+        "top5": 68.0
+      },
+      "text + examples": {
+        "top1": 41.4,
+        "top5": 69.7
+      }
+    }
+  }
+}
+{
+  "n": 1380,
+  "top1_by_fraction_with_examples": {
+    "0.1": 0.1,
+    "0.2": 0.7,
+    "0.3": 2.0,
+    "0.4": 3.3,
+    "0.5": 6.7,
+    "0.6": 11.8,
+    "0.7": 17.6,
+    "0.8": 24.5,
+    "0.9": 31.7,
+    "1.0": 37.0
+  },
+  "top1_by_fraction_zero_shot": {
+    "0.1": 0.6,
+    "0.2": 0.7,
+    "0.3": 1.7,
+    "0.4": 2.5,
+    "0.5": 4.6,
+    "0.6": 8.6,
+    "0.7": 12.0,
+    "0.8": 17.6,
+    "0.9": 22.4,
+    "1.0": 25.8
+  },
+  "first_right_guess_histogram": {
+    "0.1": 2,
+    "0.2": 9,
+    "0.3": 23,
+    "0.4": 25,
+    "0.5": 59,
+    "0.6": 87,
+    "0.7": 102,
+    "0.8": 105,
+    "0.9": 126,
+    "1.0": 82
+  },
+  "never_right": 760,
+  "median_fraction_needed": 0.8
+}
+{
+  "n": 345,
+  "caption names the object ('a picture of')": 18.6,
+  "caption names the object ('a drawing of')": 18.8,
+  "VQA answer names the object": 16.8,
+  "examples": [
+    {
+      "word": "aircraft carrier",
+      "caption": "a boat on a white background",
+      "drawing_caption": "a boat on a white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "airplane",
+      "caption": "a fish with a long tail",
+      "drawing_caption": "a fish on a white background",
+      "vqa": "fish"
+    },
+    {
+      "word": "alarm clock",
+      "caption": "a clock with a cross on it",
+      "drawing_caption": "a skull with a cross on it",
+      "vqa": "clock"
+    },
+    {
+      "word": "ambulance",
+      "caption": "a car with the word ' car ' in the middle",
+      "drawing_caption": "a car on a white background",
+      "vqa": "car"
+    },
+    {
+      "word": "angel",
+      "caption": "a man in a suit and tie",
+      "drawing_caption": "a man in a suit and tie",
+      "vqa": "person"
+    },
+    {
+      "word": "animal migration",
+      "caption": "a clock on a white background",
+      "drawing_caption": "a clock on a white background",
+      "vqa": "kite"
+    },
+    {
+      "word": "ant",
+      "caption": "a black and white image of a bow",
+      "drawing_caption": "a bow with a bow on it",
+      "vqa": "scissors"
+    },
+    {
+      "word": "anvil",
+      "caption": "a graduation cap on a white background",
+      "drawing_caption": "a graduation cap on a white background",
+      "vqa": "toaster"
+    },
+    {
+      "word": "apple",
+      "caption": "a leaf that is drawn in the shape of a leaf",
+      "drawing_caption": "a leaf on a white background",
+      "vqa": "apple"
+    },
+    {
+      "word": "arm",
+      "caption": "a banana on a white background",
+      "drawing_caption": "a banana on a white background",
+      "vqa": "banana"
+    },
+    {
+      "word": "asparagus",
+      "caption": "a flower with the word ' love ' in the middle of it",
+      "drawing_caption": "a flower with the word ' love ' in the middle of it",
+      "vqa": "flower"
+    },
+    {
+      "word": "axe",
+      "caption": "a chinese character with a bow",
+      "drawing_caption": "a cross with a bow on it",
+      "vqa": "street sign"
+    },
+    {
+      "word": "backpack",
+      "caption": "a mug with a face drawn on it",
+      "drawing_caption": "a teapot with a cup in it",
+      "vqa": "mug"
+    },
+    {
+      "word": "banana",
+      "caption": "a banana on a white background",
+      "drawing_caption": "a banana on a white background",
+      "vqa": "banana"
+    },
+    {
+      "word": "bandage",
+      "caption": "a bow tie on a white background",
+      "drawing_caption": "a bow tie on a white background",
+      "vqa": "toothbrush"
+    },
+    {
+      "word": "barn",
+      "caption": "a black and white logo with the words,",
+      "drawing_caption": "a car with the letter v on it",
+      "vqa": "toaster"
+    },
+    {
+      "word": "baseball",
+      "caption": "a black and white d
+{
+  "device": "mps",
+  "CLIP guess (seconds)": 0.038,
+  "BLIP caption": 0.467,
+  "BLIP answer": 0.149,
+  "BLIP heatmap": 0.153
+}
+.venv/bin/python evaluate.py style fewshot early blip speed  173.98s user 46.10s system 4% cpu 1:20:59.39 total

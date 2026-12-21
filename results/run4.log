@@ -1,0 +1,54 @@
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+{'n': 60, 'through the app (canvas + clean-up), top-1': 33.3, 'rendered directly, top-1': 45.0, 'same first guess both ways': 48.3}
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+{
+  "n": 1380,
+  "top1_by_fraction_with_examples": {
+    "0.1": 0.3,
+    "0.2": 0.6,
+    "0.3": 2.2,
+    "0.4": 4.1,
+    "0.5": 8.6,
+    "0.6": 13.8,
+    "0.7": 20.6,
+    "0.8": 29.1,
+    "0.9": 38.0,
+    "1.0": 43.1
+  },
+  "top1_by_fraction_zero_shot": {
+    "0.1": 0.6,
+    "0.2": 0.7,
+    "0.3": 1.7,
+    "0.4": 2.5,
+    "0.5": 4.6,
+    "0.6": 8.6,
+    "0.7": 12.0,
+    "0.8": 17.6,
+    "0.9": 22.4,
+    "1.0": 25.8
+  },
+  "first_right_guess_histogram": {
+    "0.1": 4,
+    "0.2": 8,
+    "0.3": 24,
+    "0.4": 37,
+    "0.5": 75,
+    "0.6": 97,
+    "0.7": 117,
+    "0.8": 141,
+    "0.9": 146,
+    "1.0": 107
+  },
+  "never_right": 624,
+  "median_fraction_needed": 0.8
+}
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.52, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+models_chart
+early_chart
+fewshot_chart
+filmstrip
+easy_hard
+confusions
+style_strip
+blip_examples
+heatmaps_sketch
