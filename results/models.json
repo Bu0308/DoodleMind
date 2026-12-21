@@ -1,0 +1,156 @@
+{
+  "CLIP ViT-B/32": {
+    "{}": {
+      "top1": 19.8,
+      "top5": 38.8
+    },
+    "a photo of a {}.": {
+      "top1": 19.6,
+      "top5": 40.4
+    },
+    "a drawing of a {}.": {
+      "top1": 22.6,
+      "top5": 43.8
+    },
+    "a black and white sketch of a {}.": {
+      "top1": 21.5,
+      "top5": 42.2
+    },
+    "a doodle of a {}.": {
+      "top1": 22.5,
+      "top5": 43.9
+    },
+    "ensemble of 5 sketch prompts": {
+      "top1": 23.4,
+      "top5": 45.3
+    }
+  },
+  "CLIP ViT-B/16": {
+    "{}": {
+      "top1": 22.0,
+      "top5": 40.8
+    },
+    "a photo of a {}.": {
+      "top1": 21.7,
+      "top5": 41.4
+    },
+    "a drawing of a {}.": {
+      "top1": 25.2,
+      "top5": 46.9
+    },
+    "a black and white sketch of a {}.": {
+      "top1": 24.0,
+      "top5": 44.4
+    },
+    "a doodle of a {}.": {
+      "top1": 23.9,
+      "top5": 44.0
+    },
+    "ensemble of 5 sketch prompts": {
+      "top1": 25.4,
+      "top5": 47.4
+    }
+  },
+  "recognized split": {
+    "recognized by Google's model": 26.6,
+    "not recognized": 10.7,
+    "n_not_recognized": 825
+  },
+  "top confusions": [
+    [
+      "line",
+      "hockey stick",
+      27
+    ],
+    [
+      "cruise ship",
+      "speedboat",
+      21
+    ],
+    [
+      "sweater",
+      "t-shirt",
+      21
+    ],
+    [
+      "mug",
+      "cup",
+      19
+    ],
+    [
+      "banana",
+      "boomerang",
+      18
+    ],
+    [
+      "coffee cup",
+      "cup",
+      18
+    ],
+    [
+      "jacket",
+      "t-shirt",
+      18
+    ],
+    [
+      "barn",
+      "house",
+      17
+    ],
+    [
+      "elbow",
+      "boomerang",
+      17
+    ],
+    [
+      "jail",
+      "fence",
+      17
+    ],
+    [
+      "shorts",
+      "pants",
+      17
+    ],
+    [
+      "radio",
+      "television",
+      16
+    ],
+    [
+      "police car",
+      "car",
+      15
+    ],
+    [
+      "giraffe",
+      "camel",
+      14
+    ],
+    [
+      "octagon",
+      "hexagon",
+      14
+    ]
+  ],
+  "BLIP ITC (ViT-B/16, 384 px)": {
+    "{}": {
+      "top1": 20.7,
+      "top5": 37.8
+    },
+    "a photo of a {}.": {
+      "top1": 20.9,
+      "top5": 37.4
+    },
+    "a drawing of a {}.": {
+      "top1": 21.8,
+      "top5": 39.1
+    },
+    "ensemble of 5 sketch prompts": {
+      "top1": 22.7,
+      "top5": 40.9
+    }
+  },
+  "n_test": 10350,
+  "n_classes": 345
+}
