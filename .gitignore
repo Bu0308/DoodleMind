@@ -1,0 +1,22 @@
+# Python and editors
+.venv
+__pycache__/
+.DS_Store
+.claude/
+
+# Secrets and player data, created when the game runs
+data/secret.key
+data/users.json
+data/leaderboard.json
+data/plays.jsonl
+data/plays/
+*.tmp
+
+# Downloaded or cached, rebuilt by download.py and on first start
+data/quickdraw.json
+data/examples.pt
+data/custom_classes.pt
+results/*.pt
+
+# Copy of the source code made for the course submission
+docs/DoodleMind_source_code.zip
