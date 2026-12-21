@@ -3,9 +3,6 @@
 Trò chơi vẽ hình cho AI đoán. Bạn vẽ một từ tiếng Anh, **CLIP** đoán lại sau mỗi nét vẽ, còn **BLIP** tả bức vẽ, trả lời câu hỏi về nó và chỉ ra chỗ nó nhìn.
 Chạy hoàn toàn trên máy, không cần mạng, chơi được trên điện thoại qua Wi-Fi.
 
-Đồ án môn Thị giác máy tính, Đại học Tôn Đức Thắng, 2026.
-Trần Quốc Bảo (523K0033), Lê Minh Quân (523K0049).
-
 ![Đoán ra rồi: CLIP nhận ra cây gậy bóng chày sau 1,8 giây](figures/web_solved.png)
 
 | Trang chủ | Kết quả một ván | Trên điện thoại |
