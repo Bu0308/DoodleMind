@@ -1,0 +1,11 @@
+{
+  "name": "DoodleMind: vẽ đi, AI đoán",
+  "short_name": "DoodleMind",
+  "lang": "vi",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf7ee",
+  "theme_color": "#fbf7ee",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
