@@ -466,7 +466,7 @@ function play(root) {
   const player = who();
   const q = qs();
   const mode = q.has("daily") ? "daily" : q.has("level") ? "levels" : "challenge";
-  const stage = Math.max(1, Math.min(12, parseInt(q.get("level"), 10) || 1));
+  const stage = Math.max(1, Math.min(50, parseInt(q.get("level"), 10) || 1));
   const back = { challenge: "#/", daily: "#/daily", levels: "#/levels" }[mode];
   const hearts = mode === "challenge";
   root.innerHTML = `${topbar(back)}<main class="wrap">
@@ -988,18 +988,27 @@ function dailyPage(root) {
 function levelsPage(root) {
   root.innerHTML = `${topbar("#/levels")}<main class="wrap">
   <div class="page-title"><h1>Levels</h1><p class="muted">5 words a level. Get 3 to pass and open the next one.</p></div>
-  <div class="lv-head">${aiCol("vui", "<span>Each level is a bit harder and faster.</span><small>All 5 words right: 3 stars!</small>", "", "compact")}<div class="lv-name">${nameField("ln")}<p class="muted" data-total></p></div></div>
-  <div class="lv-grid" data-grid></div></main>`;
-  let alive = true;
+  <div class="lv-head">${aiCol("vui", "<span>50 levels in 5 worlds, each a bit harder and faster.</span><small>All 5 words right: 3 stars!</small>", "", "compact")}<div class="lv-name">${nameField("ln")}<p class="muted" data-total></p></div></div>
+  <div class="worlds" data-grid></div></main>`;
+  let alive = true, first = true;
   const load = async () => {
     try {
       const d = await api("/levels?me=" + encodeURIComponent(who()));
       if (!alive) return;
       const got = d.stages.reduce((n, s) => n + s.stars, 0);
       $("[data-total]", root).innerHTML = `${icon("star")} ${got} of ${d.stages.length * 3} stars${who() === "Anonymous" ? " · type a name to save your levels" : ""}`;
-      $("[data-grid]", root).innerHTML = d.stages.map((s) => s.open
-        ? `<a class="lv ${s.stars ? "won" : ""}" href="#/play?level=${s.n}"><small>Level</small><span class="n">${s.n}</span>${starsHtml(s.stars)}<span class="lv-meta">${esc(s.label)} · ${s.seconds} s</span></a>`
-        : `<div class="lv locked" aria-label="Level ${s.n}, locked"><small>Level</small><span class="n">${s.n}</span>${icon("lock")}<span class="lv-meta">Pass level ${s.n - 1}</span></div>`).join("");
+      const card = (s) => s.open
+        ? `<a class="lv ${s.stars ? "won" : "now"}" href="#/play?level=${s.n}"><small>Level</small><span class="n">${s.n}</span>${starsHtml(s.stars)}<span class="lv-meta">${esc(s.label)} · ${s.seconds} s</span></a>`
+        : `<div class="lv locked" aria-label="Level ${s.n}, locked"><small>Level</small><span class="n">${s.n}</span>${icon("lock")}<span class="lv-meta">${s.seconds} s</span></div>`;
+      $("[data-grid]", root).innerHTML = d.worlds.map((w) => {
+        const list = d.stages.filter((s) => s.world === w.n), stars = list.reduce((n, s) => n + s.stars, 0);
+        const open = list[0].open;
+        return `<section class="world ${open ? "" : "shut"}"><div class="world-head"><h2><span class="world-no">World ${w.n}</span>${esc(w.name)}</h2>
+          <span class="muted">Levels ${w.first}–${w.last} · ${open ? `${icon("star")} ${stars} of ${list.length * 3}` : `${icon("lock")} Pass level ${w.first - 1} to open`}</span></div>
+          <div class="lv-grid">${list.map(card).join("")}</div></section>`;
+      }).join("");
+      const now = $(".lv.now", root);
+      if (now && first) { first = false; requestAnimationFrame(() => setTimeout(() => { if (alive) now.scrollIntoView({ block: "center", behavior: "instant" }); }, 60)); }
     } catch (e) { $("[data-grid]", root).innerHTML = `<p class="err-line">${esc(e.message)}</p>`; }
   };
   bindName(root, load);

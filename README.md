@@ -13,7 +13,7 @@ It runs fully on your own machine, with no internet needed, and friends can play
 
 | Daily challenge | Levels | Class room |
 |---|---|---|
-| ![The same 10 words for everyone today, with today's board](figures/web_daily.png) | ![Twelve levels with stars and locks](figures/web_levels.png) | ![A class drawing the same word, with live scores](figures/web_room.png) |
+| ![The same 10 words for everyone today, with today's board](figures/web_daily.png) | ![Fifty levels in five worlds, with stars and locks](figures/web_levels.png) | ![A class drawing the same word, with live scores](figures/web_room.png) |
 
 | Room lobby | Level passed | Badges |
 |---|---|---|
@@ -47,9 +47,9 @@ Inspired by one-button games: start right away, short runs, one number to beat, 
 ## More ways to play
 
 - **Daily challenge** (`#/daily`): the same 10 words for everyone today, picked from the date (4 Easy, 4 Medium, 2 Hard). 20 seconds each, no hearts. Only a player's first try counts on today's board.
-- **Levels** (`#/levels`): 12 levels of 5 words. Get 3 to pass and open the next level; 4 words give 2 stars, all 5 give 3. Each level is 1 second faster (from 21 s down to 12 s) and draws from harder piles. Progress is saved for named players and accounts.
+- **Levels** (`#/levels`): 50 levels of 5 words in five worlds of ten: Warm-up, Getting going, Steady hand, Tricky and Master. Get 3 words to pass and open the next level; 4 words give 2 stars, all 5 give 3. The clock goes from 22 seconds at level 1 down to 10 seconds at level 50, and the words move from all easy, through medium, to all hard. Progress is saved for named players and accounts.
 - **Class room** (`#/room`): a host creates a room and shows its 4-letter code; players join from their own phones or laptops. Everyone draws the same word at the same time for 30 seconds; faster drawings score more. The host starts each word, and the room shows who has finished.
-- **Badges** (`#/badges`): 13 badges for things like a first game, a streak of 6, a drawing guessed in under 3 seconds, three daily challenges, passing level 5 or winning a class room.
+- **Badges** (`#/badges`): 14 badges for things like a first game, a streak of 6, a drawing guessed in under 3 seconds, three daily challenges, passing level 10, 25 or all 50, or winning a class room.
 
 Seven modes, each with its own robot whose 8 faces follow how confident CLIP is:
 
@@ -57,7 +57,7 @@ Seven modes, each with its own robot whose 8 faces follow how confident CLIP is:
 |---|---|---|
 | Challenge | Draw word after word, 3 hearts, scored | CLIP classifying 345 classes |
 | Daily | The same 10 words for everyone today | CLIP |
-| Levels | 12 levels of 5 words, stars to collect | CLIP |
+| Levels | 50 levels of 5 words in five worlds, stars to collect | CLIP |
 | Class room | A whole class draws the same word at once | CLIP |
 | Free draw | Draw anything and ask the AI about it | CLIP, plus BLIP for captions, questions and the heatmap |
 | AI draws | Type a word; the AI finds the best match among 13,800 drawings and redraws it stroke by stroke | CLIP text-to-image search |

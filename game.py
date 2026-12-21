@@ -187,29 +187,49 @@ def daily_plan(day):
     return words
 
 
+# Levels come in five worlds of ten. Each world has a name and a mix of word piles that
+# moves from its first level to its last: (easy, medium, hard) shares.
+WORLDS = [
+    ("Warm-up", (1.0, 0.0, 0.0), (0.8, 0.2, 0.0)),
+    ("Getting going", (0.6, 0.4, 0.0), (0.3, 0.7, 0.0)),
+    ("Steady hand", (0.2, 0.8, 0.0), (0.0, 0.8, 0.2)),
+    ("Tricky", (0.0, 0.6, 0.4), (0.0, 0.3, 0.7)),
+    ("Master", (0.0, 0.2, 0.8), (0.0, 0.0, 1.0)),
+]
+PER_WORLD = STAGES // len(WORLDS)
+
+
 def stage_seconds(stage):
-    """21 s at level 1, one second less per level, never under 12 s."""
-    return max(MIN_SECONDS + 2, 22 - stage)
+    """22 s at level 1, slowly down to 10 s at the last level."""
+    return round(START_SECONDS + 2 - (START_SECONDS + 2 - MIN_SECONDS) * (stage - 1) / (STAGES - 1))
+
+
+def stage_mix(stage):
+    """(easy, medium, hard) shares of the words in this level."""
+    w, i = divmod(stage - 1, PER_WORLD)
+    _, first, last = WORLDS[w]
+    t = i / (PER_WORLD - 1)
+    return tuple(a + (b - a) * t for a, b in zip(first, last))
 
 
 def stage_tier(stage, roll):
     """Which pile a word of this level comes from: easy words first, hard ones at the end."""
-    if stage <= 2:
-        return "Easy"
-    if stage <= 4:
-        return "Easy" if roll < 0.5 else "Medium"
-    if stage <= 6:
-        return "Easy" if roll < 0.2 else "Medium"
-    if stage <= 8:
-        return "Medium" if roll < 0.5 else "Hard"
-    if stage <= 10:
-        return "Medium" if roll < 0.3 else "Hard"
-    return "Hard"
+    easy, medium, _ = stage_mix(stage)
+    return "Easy" if roll < easy else "Medium" if roll < easy + medium else "Hard"
 
 
 def stage_label(stage):
-    return {1: "Easy words", 3: "Easy and medium", 5: "Medium words", 7: "Medium and hard", 9: "Mostly hard", 11: "Hard words"}[
-        max(k for k in (1, 3, 5, 7, 9, 11) if k <= stage)]
+    easy, medium, hard = stage_mix(stage)
+    main = max(("Easy", easy), ("Medium", medium), ("Hard", hard), key=lambda p: p[1])
+    if main[1] >= 0.75:
+        return f"{main[0]} words"
+    order = ["easy", "medium", "hard"]
+    two = sorted(sorted(zip(order, (easy, medium, hard)), key=lambda p: -p[1])[:2], key=lambda p: order.index(p[0]))
+    return f"{two[0][0].capitalize()} and {two[1][0]}"
+
+
+def world_of(stage):
+    return (stage - 1) // PER_WORLD + 1
 
 
 def stars_for(solved):
@@ -571,8 +591,10 @@ def daily(me: str = "", authorization: str = Header(default="")):
 def levels_map(me: str = "", authorization: str = Header(default="")):
     me = account_from(authorization) or clean_name(me) or GUEST
     stars = progress_of(me)
-    return {"words": STAGE_WORDS, "pass": STAGE_PASS, "stages": [
-        {"n": n, "seconds": stage_seconds(n), "label": stage_label(n), "stars": stars.get(n, 0),
+    return {"words": STAGE_WORDS, "pass": STAGE_PASS,
+            "worlds": [{"n": i + 1, "name": w[0], "first": i * PER_WORLD + 1, "last": (i + 1) * PER_WORLD} for i, w in enumerate(WORLDS)],
+            "stages": [
+        {"n": n, "world": world_of(n), "seconds": stage_seconds(n), "label": stage_label(n), "stars": stars.get(n, 0),
          "open": n == 1 or bool(stars.get(n - 1))} for n in range(1, STAGES + 1)]}
 
 

@@ -12,7 +12,7 @@ from auth import GUEST, key
 
 STATS = Path(__file__).parent / "data" / "stats.json"
 LOCK = threading.Lock()
-STAGES = 12  # number of levels in the Levels mode (game.py uses it too)
+STAGES = 50  # number of levels in the Levels mode (game.py uses it too)
 
 
 def write_json(path, data):
@@ -40,7 +40,8 @@ BADGES = [
     ("lightning", "Lightning hand", "The AI gets your drawing in under 3 seconds.", "zap", lambda s: s["fastest"] is not None and s["fastest"] < 3),
     ("daily-1", "Daily doodler", "Play a daily challenge.", "calendar", lambda s: len(s["days"]) >= 1),
     ("daily-3", "Three-day habit", "Play the daily challenge on 3 different days.", "calendar-check", lambda s: len(s["days"]) >= 3),
-    ("level-5", "Halfway there", "Pass level 5.", "flag", lambda s: s["top_level"] >= 5),
+    ("level-10", "Warmed up", "Pass level 10.", "flag", lambda s: s["top_level"] >= 10),
+    ("level-25", "Halfway there", "Pass level 25.", "flag", lambda s: s["top_level"] >= STAGES // 2),
     ("level-all", "Level master", f"Pass all {STAGES} levels.", "crown", lambda s: s["top_level"] >= STAGES),
     ("perfect", "Perfect level", "Get 3 stars on a level.", "star", lambda s: s["perfect"] >= 1),
     ("room-win", "Class champion", "Win a game in a class room.", "medal", lambda s: s["room_wins"] >= 1),
