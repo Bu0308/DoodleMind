@@ -1,0 +1,64 @@
+<h1>CLIP in Detail</h1>
+<p>This chapter is Part B. We study CLIP in depth because it is the engine of the game: it looks at the drawing after every stroke and must answer in a few hundredths of a second. Each section ends with a short note, <i>In DoodleMind</i>, that says where the idea shows up in our code and which experiment in Chapter 5 tests it.</p>
+
+<h2>Overall architecture</h2>
+<p>CLIP has two encoders that never see each other's input (<ref clip_architecture>). We use the ViT-B/16 version, chosen by experiment E1.</p>
+<ul>
+<li><b>Image encoder.</b> A Vision Transformer [3]. The image is resized to 224 × 224 and cut into 14 × 14 = 196 patches of 16 × 16 pixels. Each patch becomes a vector of 768 numbers, and one extra [CLS] vector is added in front. Twelve Transformer layers with 12 attention heads each let the 197 vectors exchange information.</li>
+<li><b>Text encoder.</b> A 12-layer Transformer with width 512 and 8 heads. Text is split into byte-pair tokens from a vocabulary of 49,152, at most 77 tokens long. Each token may only look at the tokens before it. The vector at the end-of-text token summarises the whole sentence.</li>
+<li><b>Projections.</b> Two linear layers map the image [CLS] vector (768 numbers) and the text summary vector (512 numbers) to a shared space of 512 numbers. Both are then scaled to length 1.</li>
+</ul>
+
+<h2>Data flow from input to output</h2>
+<p>The table below follows one drawing through the game, with the tensor size after each step.</p>
+<table><caption>From the canvas to five guesses, with the shapes from our code</caption>
+<tr><th>Step</th><th>What happens</th><th>Shape</th></tr>
+<tr><td>1. Canvas</td><td>The browser sends the drawing as a picture with a see-through background</td><td>600 × 600 × 4</td></tr>
+<tr><td>2. Clean-up (ours)</td><td>Crop to the ink, centre it, pad, thicken thin lines, black on white</td><td>256 × 256 × 3</td></tr>
+<tr><td>3. CLIP pre-processing</td><td>Resize, centre crop, subtract the mean colour and divide by the spread</td><td>3 × 224 × 224</td></tr>
+<tr><td>4. Patches</td><td>196 patches plus [CLS], each a vector</td><td>197 × 768</td></tr>
+<tr><td>5. Vision Transformer</td><td>12 layers of self-attention and feed-forward blocks</td><td>197 × 768</td></tr>
+<tr><td>6. Projection</td><td>Keep [CLS], project, scale to length 1</td><td>512</td></tr>
+<tr><td>7. Compare</td><td>Dot product with the stored class vectors, multiplied by 100</td><td>345</td></tr>
+<tr><td>8. Softmax</td><td>Scores become probabilities; keep the best five</td><td>5</td></tr>
+</table>
+<p>Steps 1 to 8 take about <!--SPEED_CLIP--> seconds on the laptop. The text side is not in the table because it runs only once, when the app starts (Section 3.5).</p>
+
+<h2>Role of each component</h2>
+<h3>Vision encoder</h3>
+<p>The vision encoder turns pixels into meaning. Because it was trained on 400 million web images, it has seen many drawings, cartoons, icons and logos next to photos. This is why it can recognise a doodle at all, although no doodle data were used on purpose. Only the [CLS] vector leaves the encoder, so the information about <i>where</i> things are in the drawing is lost after this step.</p>
+<h3>Language model</h3>
+<p>CLIP's text encoder is small and only reads; it cannot write. Its job is to turn a class name inside a sentence, such as "a doodle of a bicycle.", into a vector. The sentence around the name matters: "a photo of a bicycle." and "a doodle of a bicycle." give different vectors, and experiment E1 shows that the second one fits our data better.</p>
+<h3>Projection layer and connector</h3>
+<p>CLIP has no connector network. The two linear projections are the only link between the modalities, and they are trained so that a picture and its caption end up close together. One side effect is known as the <i>modality gap</i> [9]: image vectors stay in one region of the space and text vectors in another. An image is therefore always much closer to other images (cosine around 0.7–0.9) than to any text (around 0.2–0.35). We had to handle this when we mixed text vectors with example drawings (Section 3.6).</p>
+<p>Later models need a real connector because they join a vision encoder to a large language model that writes text. BLIP-2 [6] trains a small Transformer, the Q-Former, whose 32 learned queries pick the useful parts of the image features for the language model. LLaVA [7] uses a simple projection from image patches to word embeddings. CLIP does not write, so two linear layers are enough.</p>
+<h3>Cross-modal alignment and fusion</h3>
+<p>CLIP uses late fusion: the image and the text meet only in one dot product. This has two consequences that shaped our design.</p>
+<ul>
+<li><b>Good:</b> the 345 class vectors are computed once and stored as one 345 × 512 table. A new guess costs one image pass and one small matrix product, which is why CLIP can run after every stroke.</li>
+<li><b>Bad:</b> CLIP cannot say which part of the drawing made it think "cat". For that we use BLIP, whose cross-attention connects every word with every image patch (Section 3.7).</li>
+</ul>
+
+<h2>Training method</h2>
+<p>CLIP learns from 400 million image-text pairs collected from the internet. In each step it sees a batch of <i>N</i> = 32,768 pairs and computes the cosine similarity of every image with every text. The correct pairs lie on the diagonal of this <i>N</i> × <i>N</i> table. The loss is a cross-entropy in both directions:</p>
+<div class=eq>L = ½ · [ CE<sub>image→text</sub> + CE<sub>text→image</sub> ],&nbsp;&nbsp; s<sub>ij</sub> = cos(I<sub>i</sub>, T<sub>j</sub>) / τ</div>
+<p>The temperature τ is learned. It starts at 0.07 and is limited so that 1/τ never exceeds 100; the released model reached this limit. The factor 100 in our formula is exactly 1/τ, so our probabilities are as sharp as those the model saw in training. The authors trained for 32 epochs with the Adam optimizer, weight decay and a cosine learning-rate schedule. The largest ViT took 12 days on 256 V100 GPUs [2].</p>
+
+<h2>From training to a classifier: zero-shot</h2>
+<fig zero_shot 100>How CLIP becomes a 345-class drawing classifier without any training</fig>
+<p>CLIP was never trained to classify. We turn it into a classifier in three steps (<ref zero_shot>): write every class name into a sentence, encode the sentences, and stack the vectors into a matrix <b>W</b>. A drawing is then classified by p = softmax(100 · <b>W</b>x). The text encoder has written the weights of the last layer for us.</p>
+<p>The CLIP paper reports two tricks for the sentence around the name. A template such as "A photo of a {label}." raises ImageNet accuracy by 1.3 points over the bare label, and averaging the vectors of 80 templates adds another 3.5 points [2]. Photo templates are a poor fit for drawings, so we wrote five sketch templates ourselves and test them in E1. The paper also shows that CLIP holds up far better than ImageNet models when photos are replaced by sketches: on ImageNet-Sketch [12], zero-shot CLIP reaches 60.2% where a ResNet-101 trained on ImageNet reaches 25.2%. Whether this carries over to 20-second doodles is our first research question.</p>
+
+<h2>Learning from a few drawings</h2>
+<p>Zero-shot uses only the name of a class. If we also have a few example drawings, we can average their image vectors into a <b>prototype</b> per class. The CLIP paper finds that zero-shot CLIP matches a classifier trained on four examples per class [2]. Because of the modality gap, a prototype cannot simply be averaged with the text vector. Like Tip-Adapter [10], we add the two scores instead:</p>
+<div class=eq>logit<sub>c</sub> = 100 · cos(x, t<sub>c</sub>) + α · 100 · cos(x, p<sub>c</sub>)</div>
+<p>Here t<sub>c</sub> is the text vector and p<sub>c</sub> the prototype of class c. The weight α is chosen on drawings that are not in the test set (E3). Nothing is retrained: a new class only needs one text vector and one prototype.</p>
+
+<h2>What BLIP adds</h2>
+<fig blip_architecture 92>BLIP, redrawn after the paper [4]. We use three of its fine-tuned versions.</fig>
+<p>BLIP shares CLIP's idea of a contrastive score (ITC), but its text Transformer can also read the image through cross-attention, and it can write. We use three released BLIP models, all with a ViT-B/16 image encoder at 384 × 384 pixels (577 image vectors):</p>
+<ul>
+<li><b>Captioning</b> describes the finished drawing. BLIP was fine-tuned with the opening "a picture of"; we found that "a drawing of" works better for doodles (E5).</li>
+<li><b>VQA</b> answers questions such as "does it have wings?". The question is encoded together with the image, and a decoder writes the answer.</li>
+<li><b>Image-text matching (ITM)</b> gives a match score for the drawing and a sentence such as "a drawing of a cat". We back-propagate this score to the cross-attention weights of layer 9 and keep the positive part (Grad-CAM [8]). The result shows which strokes the word "cat" looked at. We also test whether ITM can correct CLIP's guesses (E5).</li>
+</ul>

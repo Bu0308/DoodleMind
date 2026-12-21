@@ -1,0 +1,82 @@
+
+<h1>Multi-modal Models and VLMs</h1>
+<p>This chapter is Part A of the assignment. It is kept short on purpose: every idea that matters for the application comes back in Chapter 3 and is then tested in Chapter 5.</p>
+<h2>Multi-modal learning</h2>
+<h3>What it is</h3>
+<p>A <b>modality</b> is one kind of data, for example images, text, audio, video, depth maps or sensor signals. Multi-modal learning trains a model on two or more modalities so that it can use what they have in common and what each one adds [1]. A photo shows how a dog looks. A caption says which part of the photo matters.</p>
+<h3>Unimodal and multi-modal models</h3>
+<table><caption>Unimodal and multi-modal models</caption>
+<tr><th></th><th>Unimodal model</th><th>Multi-modal model</th></tr>
+<tr><td>Input</td><td>One type of data</td><td>Two or more types of data</td></tr>
+<tr><td>Examples</td><td>ResNet (images), BERT (text)</td><td>CLIP, BLIP, LLaVA</td></tr>
+<tr><td>Training signal</td><td>Often manual labels</td><td>Often natural pairs, such as image and caption</td></tr>
+<tr><td>Strength</td><td>Simple, small, easy to train</td><td>Richer understanding, flexible tasks</td></tr>
+<tr><td>Main difficulty</td><td>Misses information from other sources</td><td>Must align data that look very different</td></tr>
+</table>
+<h3>Fusion</h3>
+<p>Fusion is how a model combines its modalities. The main question is <i>when</i> they meet (<ref fusion>).</p>
+<fig fusion 100>Three places to combine image and text</fig>
+<ul>
+<li><b>Early fusion</b> joins the inputs first and processes them with one model. The model can learn fine interactions, but the inputs must be brought into a common form.</li>
+<li><b>Late fusion</b> processes each modality alone and combines only the final results. It is fast and simple, but details cannot interact. CLIP works this way: the two sides meet only in one similarity score.</li>
+<li><b>Intermediate fusion</b> lets the modalities exchange information inside the network. The most common tool is <b>cross-attention</b>, where words look at image regions. BLIP works this way.</li>
+</ul>
+<h3>Common tasks</h3>
+<p>Typical multi-modal tasks are image-text retrieval, image captioning, visual question answering, visual grounding (finding the region that a phrase describes), text-to-image generation, audio-visual speech recognition, and video understanding.</p>
+
+<h2>Vision-Language Models</h2>
+<h3>Definition and role</h3>
+<p>A VLM is a multi-modal model that connects visual input with natural language. Its key benefit is that language becomes the interface. The user can write any sentence and is not limited to a list of classes that was fixed at training time.</p>
+<h3>Comparison with classic vision tasks</h3>
+<table><caption>Classic vision tasks and vision-language tasks</caption>
+<tr><th></th><th>Classification</th><th>Object detection</th><th>Vision-language tasks</th></tr>
+<tr><td>Question</td><td>Which class?</td><td>Which objects, and where?</td><td>What does this sentence say about the image?</td></tr>
+<tr><td>Output</td><td>One label</td><td>Boxes and labels</td><td>A score, a sentence or an answer</td></tr>
+<tr><td>Vocabulary</td><td>Fixed</td><td>Fixed</td><td>Open</td></tr>
+<tr><td>Training data</td><td>Class labels</td><td>Boxes and labels</td><td>Image-text pairs</td></tr>
+<tr><td>Understands relations</td><td>No</td><td>Only positions</td><td>Partly: actions, attributes, context</td></tr>
+</table>
+<h3>Main approaches</h3>
+<ul>
+<li><b>Contrastive learning.</b> Put images and texts into one shared space. Matching pairs are pulled together and the others are pushed apart. The result is a fast similarity score.</li>
+<li><b>Image-Text Matching (ITM).</b> Read the image and the text together and decide "match" or "no match". It is more precise but slower, because each pair needs its own pass through the model.</li>
+<li><b>Image Captioning.</b> Generate a sentence word by word from the image.</li>
+<li><b>Visual Question Answering (VQA).</b> Receive an image and a question, and return an answer.</li>
+</ul>
+<h3>Applications</h3>
+<p>VLMs are used for photo and product search, for describing images to blind people, for content moderation, for reading documents, for helping robots follow instructions, and for checking generated images against their prompts.</p>
+
+<h2>Survey of two models</h2>
+<h3>CLIP</h3>
+<p><b>Idea.</b> CLIP (Contrastive Language-Image Pre-training, OpenAI, 2021) [2] learns from captions found on the internet and does not need manual class labels. The model must guess which caption belongs to which image.</p>
+<fig clip_architecture 92>CLIP training: matching pairs on the diagonal should get high scores</fig>
+<p><b>Architecture.</b> CLIP has two separate encoders (<ref clip_architecture>). The image encoder is a ResNet or a Vision Transformer (ViT) [3]. The text encoder is a 12-layer Transformer with width 512 and 8 attention heads. A linear projection turns each output into a vector of the same size (512 numbers for ViT-B/32).</p>
+<p><b>How image and language meet.</b> Both vectors are scaled to length 1. Their dot product is then the cosine similarity. No other interaction exists, so this is late fusion.</p>
+<p><b>Training.</b> A batch of <i>N</i> pairs gives an <i>N × N</i> table of similarities. The loss is a cross-entropy over the rows (image to text) and over the columns (text to image):</p>
+<div class=eq>L = ½ · [ CE(rows) + CE(columns) ],&nbsp;&nbsp; score<sub>ij</sub> = cos(I<sub>i</sub>, T<sub>j</sub>) / τ</div>
+<p>The temperature τ is learned. It starts at 0.07. OpenAI collected 400 million image-text pairs and trained for 32 epochs with a batch size of 32,768. A large batch is useful because every other caption in the batch is a negative example.</p>
+<p><b>Abilities and strengths.</b> CLIP can classify images without training on the classes: write "a photo of a dog" and "a photo of a cat", then take the closer sentence. The best model reaches 76.2% on ImageNet this way. Image vectors can be computed once and stored, so searching is very fast.</p>
+<p><b>Limitations.</b> The paper itself reports weak results on counting objects, on fine-grained classes and on handwritten digits (88% on MNIST). It also reports social biases learned from the web. CLIP cannot write text.</p>
+
+<h3>BLIP</h3>
+<p><b>Idea.</b> BLIP (Bootstrapping Language-Image Pre-training, Salesforce, 2022) [4] solves two problems. Earlier models were good at either understanding or generating, and BLIP does both with one network. Captions from the web are also noisy, so BLIP cleans its own training data.</p>
+<p><b>Architecture.</b> BLIP has a ViT image encoder and a BERT-like [5] text Transformer. The text Transformer works in three modes: a plain text encoder, an encoder that also reads the image, and a decoder that writes text.</p>
+<p><b>How image and language meet.</b> In the last two modes every text layer contains a cross-attention block. Each word can look at each image patch. This is intermediate fusion.</p>
+<p><b>Training.</b> Three losses are used together: contrastive (ITC), matching (ITM) and language modelling (LM). The data are 14 million images from COCO, Visual Genome, Conceptual Captions, Conceptual 12M and SBU. A larger version adds 115 million images from LAION.</p>
+<p><b>Abilities and strengths.</b> One family of models covers retrieval, captioning and VQA. The published COCO-trained model reaches 85.0% R@1 for text-to-image search on Flickr30k, while CLIP reaches 68.7% in the same table.</p>
+<p><b>Limitations.</b> Matching is slow because every image-text pair needs a full pass. Answers are short, and the model cannot hold a conversation. It was trained on English text.</p>
+
+<h3>Comparison</h3>
+<table><caption>CLIP and BLIP</caption>
+<tr><th></th><th>CLIP</th><th>BLIP</th></tr>
+<tr><td>Vision encoder</td><td>ResNet or ViT</td><td>ViT-B/16 or ViT-L/16</td></tr>
+<tr><td>Text part</td><td>One encoder</td><td>Encoder and decoder with shared layers</td></tr>
+<tr><td>Fusion</td><td>Late (dot product)</td><td>Intermediate (cross-attention)</td></tr>
+<tr><td>Losses</td><td>Contrastive</td><td>ITC, ITM and LM</td></tr>
+<tr><td>Training data</td><td>400M web pairs</td><td>14M or 129M images, cleaned by CapFilt</td></tr>
+<tr><td>Can write text</td><td>No</td><td>Yes</td></tr>
+<tr><td>Speed</td><td>Very fast, class vectors are stored</td><td>Slow for ITM and for writing text</td></tr>
+<tr><td>Role in DoodleMind</td><td>Guesses the drawing after every stroke</td><td>Describes the drawing, answers questions, shows where it looks</td></tr>
+</table>
+<p>The two models complete each other. CLIP is fast enough to run after every pen stroke, but it can only pick from a list of words. BLIP is slower, but it can write a sentence about the drawing and answer questions. DoodleMind uses each model for what it does best.</p>
+

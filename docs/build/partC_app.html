@@ -1,0 +1,48 @@
+<h1>DoodleMind: the Application</h1>
+<p>Chapters 4 and 5 are Part C. This chapter describes what we built and why. Chapter 5 measures it.</p>
+
+<h2>Idea</h2>
+<p>DoodleMind is a drawing game in the style of Pictionary, where the guesser is a machine. The game shows a word, for example <i>con mèo (cat)</i>. The player has 20 seconds to draw it. After every stroke, CLIP looks at the drawing and says what it thinks it is. As soon as its first guess is the right word, the round is won, and the player earns more points the faster this happened. When the round ends, BLIP describes the drawing in a sentence.</p>
+<p>We chose a game because it turns abstract ideas into something a whole class can try in a minute. Zero-shot classification becomes "the AI knows 345 words it was never trained on". The domain gap between photos and sketches becomes "why did it think my cat is a raccoon?". Image-text retrieval becomes "type a word and watch the AI draw it". Every mode of the app was built to show one of these ideas, and every one is backed by an experiment.</p>
+
+<h2>Data</h2>
+<p><b>Quick, Draw!</b> is a public dataset from Google with 50 million drawings in 345 categories, licensed under CC BY 4.0 [11]. Players around the world drew each one in at most 20 seconds, which is the same situation as in our game. Each drawing is stored as a list of pen strokes in the order they were drawn, not as a picture. This lets us replay a drawing stroke by stroke and stop it at any point.</p>
+<p>The full files are several gigabytes, so <code>download.py</code> reads only the first part of each category file with an HTTP range request. We keep the first 40 drawings of each category: 13,800 drawings from 130 countries, 92 of them from Viet Nam. In each category the first 10 drawings may be used as examples (for few-shot learning and for the app), and the other 30 form the test set of 10,350 drawings. The two sets never overlap. 92% of the drawings were recognised by Google's own classifier at the time; we keep the other 8% too, because real players also draw badly.</p>
+<p>The models see a picture, so <code>render()</code> draws the strokes as black lines on a white 256 × 256 square, with a margin of 20 pixels. A <code>fraction</code> parameter keeps only the first part of the ink, which simulates a drawing that is not finished yet.</p>
+
+<h2>System design</h2>
+<fig doodle_pipeline 100>DoodleMind pipeline. Top: the fast path that runs after every stroke. Bottom: BLIP, which runs on request.</fig>
+<p><ref doodle_pipeline> shows the two paths. The fast path must finish before the player draws the next stroke, so it uses only the CLIP image encoder and a stored matrix of class vectors. The slow path uses BLIP and runs only when a round ends or when the player asks.</p>
+<p>The class matrix is built once when the app starts. For each of the 345 categories it holds a text vector (the average of five sketch templates, Section 3.5) and a prototype from the 10 example drawings (Section 3.6). For Mode 3 the app also keeps the CLIP image vectors of all 13,800 drawings (10 teaching and 30 test drawings per category), so it can search the drawings by text.</p>
+
+<h2>The four modes</h2>
+<h3>Mode 1: the 20-second challenge</h3>
+<fig app_game 96>The challenge: the player draws "picture frame" (<i>khung ảnh</i>); CLIP's five guesses update after every stroke, and here it wins after 3.8 seconds. BLIP then describes the finished drawing.</fig>
+<p>The player picks a level and presses <i>New round</i>. Words are sorted into three levels by how often the app's guesser recognised them in experiment E3: <i>easy</i> at 60% top-1 accuracy or more, <i>medium</i> from 30% to 60%, <i>hard</i> below 30%. A game that is impossible to win is not fun, so the experiments directly shape the game. A one-second timer counts down; a guess that matches the word earns 10 + 90 × (time left / 20) points. A small leaderboard keeps the totals.</p>
+<p>Every finished round is saved: the cleaned drawing as a PNG and one line in <code>data/plays.jsonl</code> with the word, the result, the time and the final five guesses. The drawings of our own group therefore become a second test set, made in exactly the conditions of the game; <code>plays.py</code> computes its statistics.</p>
+<h3>Mode 2: free drawing, questions and explanations</h3>
+<fig app_free 96>Free drawing: CLIP's guesses, BLIP's caption and its answer to a question</fig>
+<p>Here there is no word and no timer. Besides the guesses, the player can:</p>
+<ul>
+<li>switch the example drawings off and see CLIP's pure zero-shot guesses;</li>
+<li>type their own list of labels, in English or Vietnamese, for example <i>con mèo, con hổ, con sư tử</i>. CLIP then chooses only among them. This shows that the vocabulary is open: any word can become a class;</li>
+<li>ask BLIP to describe the drawing, or ask it a question in English;</li>
+<li>press <i>Why?</i> to see a heatmap of the strokes that BLIP links to the guessed word.</li>
+</ul>
+<h3>Mode 3: the AI draws for you</h3>
+<p>The player types an animal or an object, in Vietnamese or English. The app turns the word into a CLIP text vector with the five sketch templates and compares it with the image vectors of all 13,800 drawings. This is text-to-image retrieval, direction 3 of the assignment. If the word is one of the 345 categories, the search stays inside that category and returns its most typical drawing. Any other word, for example <i>a motorcycle</i> or <i>kitten</i>, is searched in all drawings and returns the closest meaning. The chosen drawing is redrawn stroke by stroke, in the order its author drew it, and BLIP captions the result as a check. <i>Draw another</i> shows the next match. The AI does not invent a new drawing: it finds a real one, which keeps the mode fast and honest about what CLIP can do.</p>
+<h3>Mode 4: watch the AI think</h3>
+<fig app_replay 96>Replay of a real drawing from the test set: CLIP changes its mind as strokes are added</fig>
+<p>This mode needs no drawing skill, which makes it useful for a presentation. It takes a real drawing from the test set and replays it in 20 steps, in the order the person drew it, while CLIP's guesses update. At the end it reports after what share of the ink the first right guess appeared. Experiment E2 does the same for 3,450 drawings.</p>
+
+<h2>Implementation</h2>
+<table><caption>Source files</caption>
+<tr><th>File</th><th>Lines</th><th>Content</th></tr>
+<!--FILES-->
+</table>
+<p>The app uses Gradio 6 and runs on an Apple M1 with 8 GB of memory. All models run in half precision on the M1 GPU, so the four models fit in memory together. Some details that took real work:</p>
+<ul>
+<li><b>Canvas clean-up.</b> The browser sends a 600 × 600 picture with a transparent background and the drawing somewhere in it. <code>from_canvas()</code> finds the ink, crops a square around it, adds the same margin as in the training drawings and scales it to 256 × 256. A thin brush becomes a hair-thin line after scaling, which hurts recognition (E4), so the function estimates the line width (ink area divided by line length) and thickens lines that are too thin.</li>
+<li><b>Live guesses.</b> Gradio sends a change event after each stroke. If the player draws faster than the model answers, only the newest canvas is processed and older requests are dropped.</li>
+<li><b>Start-up.</b> All models are loaded and run once before the page opens, so the first player does not wait.</li>
+</ul>

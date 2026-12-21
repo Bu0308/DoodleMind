@@ -1,0 +1,65 @@
+<h1>Conclusion</h1>
+<h2>Answers to the research questions</h2>
+<table><caption>What we found</caption>
+<tr><th>#</th><th>Answer</th></tr>
+<tr><td>RQ1</td><td>Yes, but far below photo level: <!--E1_BEST--> top-1 among 345 classes without training. Sketch wording helps by about three points; CLIP ViT-B/16 is the best of the three models.</td></tr>
+<tr><td>RQ2</td><td>Late. The median first right guess comes after <!--E2_MEDIAN--> of the ink; early strokes fit too many objects.</td></tr>
+<tr><td>RQ3</td><td>A lot. Ten drawings per class raise top-1 to <!--E3_TEN-->. One drawing alone is worse than the name; name and drawings together are best.</td></tr>
+<tr><td>RQ4</td><td>Yes. Lines of 3–6 pixels work best; very thick lines cost about eight points.</td></tr>
+<tr><td>RQ5</td><td>Partly. BLIP describes drawings with close words and shows sensible heatmaps, but it does not improve CLIP's guesses.</td></tr>
+<tr><td>RQ6</td><td>Yes. A guess takes <!--SPEED_CLIP--> seconds on an M1 laptop.</td></tr>
+</table>
+
+<h2>What we learned</h2>
+<ul>
+<li><b>A VLM is a classifier you can write.</b> The class list of DoodleMind is a text file. Adding a word means adding a line, and the wording of that line changes the accuracy.</li>
+<li><b>Domain matters more than model size.</b> The same CLIP that finds the right photo for most captions gets only one doodle in four right. The same two-stage method that gained 24 points on photos gains nothing on drawings.</li>
+<li><b>A few examples beat clever prompts.</b> Ten drawings per class gave four times more than the best prompt. Because CLIP's image and text vectors live in different regions, the two sources must be combined at the level of scores.</li>
+<li><b>Measure before you design.</b> The game levels, the line width, the prompts and the number of examples in the app all come from the experiments.</li>
+<li><b>Test the real thing.</b> Drawing with a mouse through the browser costs a few points compared with clean rendered pictures (Section 5.8), and our first automatic test of the interface was itself wrong. Numbers measured offline are an upper bound for what players see.</li>
+</ul>
+
+<h2>Limitations</h2>
+<ul>
+<li>The test set comes from Quick, Draw!, which is mostly drawn by players from English-speaking countries. Drawings by Vietnamese players may differ<!--E8_NOTE-->.</li>
+<li>The caption and VQA tests count exact words and therefore under-estimate BLIP; a human judgement would be fairer but was not done for all 345 drawings.</li>
+<li>The weight α reached the top of the range we tried (Section 5.4); a wider search might give slightly better results.</li>
+<li>We did not fine-tune any model. Training a small classifier on CLIP features with more drawings, or fine-tuning CLIP on sketches, would certainly be more accurate, but would no longer show what the models can do out of the box.</li>
+</ul>
+
+<h2>Future work</h2>
+<ul>
+<li>A reverse game: BLIP draws nothing, but asks yes/no questions about the player's drawing until it can name it.</li>
+<li>Use the stroke order directly, for example with a small sequence model on top of CLIP, so the game can guess earlier.</li>
+<li>Collect a larger set of drawings by Vietnamese players through the game itself, and add local words such as <i>nón lá</i> or <i>bánh chưng</i> as new categories.</li>
+</ul>
+
+<h1 class=plain>References</h1>
+<div class=refs>
+<p>[1] T. Baltrušaitis, C. Ahuja and L.-P. Morency, "Multimodal Machine Learning: A Survey and Taxonomy," IEEE TPAMI, vol. 41, no. 2, 2019.</p>
+<p>[2] A. Radford et al., "Learning Transferable Visual Models From Natural Language Supervision," ICML, 2021. arXiv:2103.00020.</p>
+<p>[3] A. Dosovitskiy et al., "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale," ICLR, 2021. arXiv:2010.11929.</p>
+<p>[4] J. Li, D. Li, C. Xiong and S. Hoi, "BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation," ICML, 2022. arXiv:2201.12086.</p>
+<p>[5] J. Devlin, M.-W. Chang, K. Lee and K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding," NAACL, 2019. arXiv:1810.04805.</p>
+<p>[6] J. Li, D. Li, S. Savarese and S. Hoi, "BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models," ICML, 2023. arXiv:2301.12597.</p>
+<p>[7] H. Liu, C. Li, Q. Wu and Y. J. Lee, "Visual Instruction Tuning," NeurIPS, 2023. arXiv:2304.08485.</p>
+<p>[8] R. R. Selvaraju et al., "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization," ICCV, 2017. arXiv:1610.02391.</p>
+<p>[9] W. Liang, Y. Zhang, Y. Kwon, S. Yeung and J. Zou, "Mind the Gap: Understanding the Modality Gap in Multi-modal Contrastive Representation Learning," NeurIPS, 2022. arXiv:2203.02053.</p>
+<p>[10] R. Zhang et al., "Tip-Adapter: Training-free Adaption of CLIP for Few-shot Classification," ECCV, 2022. arXiv:2111.03930.</p>
+<p>[11] J. Jongejan, H. Rowley, T. Kawashima, J. Kim and N. Fox-Gieg, "The Quick, Draw! A.I. Experiment," Google, 2016. Dataset: github.com/googlecreativelab/quickdraw-dataset (CC BY 4.0). See also D. Ha and D. Eck, "A Neural Representation of Sketch Drawings," ICLR, 2018. arXiv:1704.03477.</p>
+<p>[12] H. Wang, S. Ge, E. P. Xing and Z. C. Lipton, "Learning Robust Global Representations by Penalizing Local Predictive Power," NeurIPS, 2019. arXiv:1905.13549 (ImageNet-Sketch).</p>
+<p>[13] T. Wolf et al., "Transformers: State-of-the-Art Natural Language Processing," EMNLP System Demonstrations, 2020.</p>
+<p>[14] A. Abid et al., "Gradio: Hassle-Free Sharing and Testing of ML Models in the Wild," 2019. arXiv:1906.02569.</p>
+</div>
+
+<h1 class=plain>Appendix: How to Run the Program</h1>
+<p>Python 3.12 and about 3 GB of free disk space are needed. In the project folder:</p>
+<pre>python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python download.py     # models (about 2 GB) and 13,800 drawings (7 MB), once
+.venv/bin/python app.py          # open http://127.0.0.1:7860</pre>
+<p>To repeat the experiments and draw the figures (about two hours on an M1 with 8 GB):</p>
+<pre>.venv/bin/python evaluate.py models style fewshot early blip speed
+.venv/bin/python figures.py
+uv run --with playwright python e2e.py 60    # E7, with the app running
+.venv/bin/python plays.py                    # E8, after playing some rounds</pre>

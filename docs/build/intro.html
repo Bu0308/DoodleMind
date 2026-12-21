@@ -1,0 +1,28 @@
+<h1>Introduction</h1>
+<h2>Motivation</h2>
+<p>A child can recognise a cat from three lines and two triangles. For a computer this is hard: a doodle has no colour, no texture and no background, and every person draws differently. Classic image classifiers are trained on photos with a fixed list of labels, and they fail on drawings unless someone collects and labels thousands of drawings for every class.</p>
+<p>Vision-Language Models (VLMs) change this. CLIP has learned from 400 million images with captions, and it can compare any picture with any sentence. In principle, it can therefore recognise a drawing of a cat just from the word "cat", with no drawing data and no training. BLIP can go further and describe the drawing in a sentence or answer questions about it.</p>
+<p>We wanted to test this promise in practice, with real drawings made by real people in a hurry, and to turn it into something people can play with. The result is <b>DoodleMind</b>, a drawing game in which CLIP guesses what you draw while you draw it, and BLIP explains what it sees.</p>
+
+<h2>Research questions</h2>
+<p>Each question is answered by one experiment in Chapter 5, on 10,350 real drawings from the Quick, Draw! dataset.</p>
+<table><caption>Questions and experiments</caption>
+<tr><th>#</th><th>Question</th><th>Experiment</th></tr>
+<tr><td>RQ1</td><td>How well do CLIP and BLIP recognise doodles without training, and does the wording of the class name matter?</td><td>E1</td></tr>
+<tr><td>RQ2</td><td>How early, while the person is still drawing, can the model guess right?</td><td>E2</td></tr>
+<tr><td>RQ3</td><td>How much do a few example drawings help, and how many are needed?</td><td>E3</td></tr>
+<tr><td>RQ4</td><td>Does the way we draw the lines (width, colours) change the result?</td><td>E4</td></tr>
+<tr><td>RQ5</td><td>Can BLIP describe doodles, answer questions about them and correct CLIP's guesses?</td><td>E5</td></tr>
+<tr><td>RQ6</td><td>Is it fast enough for a live game on a normal laptop?</td><td>E6</td></tr>
+</table>
+
+<h2>Contributions</h2>
+<ul>
+<li>A playable application with four modes: a 20-second challenge, free drawing with questions and heatmaps, the AI drawing a word the player types, and a replay that shows the model changing its mind stroke by stroke.</li>
+<li>A careful set of experiments on real drawings, with a test set that is never used for any choice we make.</li>
+<li>Practical findings that changed the app: sketch-style prompts, ten example drawings per class, a minimum line width, and difficulty levels computed from measured accuracy.</li>
+</ul>
+
+<h2>Scope</h2>
+<p>We use the public pre-trained weights of CLIP and BLIP and do not train or fine-tune any network. Everything runs on one laptop, an Apple M1 with 8 GB of memory. The application covers Image Classification by zero-shot and few-shot learning, Image Captioning (direction 2) and Visual Question Answering (direction 1) of the assignment.</p>
+<p>Chapter 2 is Part A (overview and survey), Chapter 3 is Part B (CLIP in detail), Chapters 4 and 5 are Part C (application and experiments), and Chapter 6 closes the report. Part D, the presentation, is delivered as separate slides.</p>
