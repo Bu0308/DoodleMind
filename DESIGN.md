@@ -22,7 +22,7 @@ Decisions for the game page (`web/`). Change them here first, then in the code.
 - **Home**: a notebook with two pages.
   - Left page: name, personal best, "Play now" (or Space).
   - Right page: rules and leaderboard.
-  - The four modes are tabs on the notebook's edge; under 900 px they move to a bottom bar.
+  - The seven modes are tabs on the notebook's edge; under 900 px they move to a bottom bar.
 - **Playing**: word card and timer on top, canvas on the left, the AI on the right.
   - There is no percentage table; instead a thought bubble and a robot.
   - On phones the robot sits beside the bubble above the canvas, and the whole screen fits without scrolling at 375 × 812.
@@ -34,7 +34,7 @@ Decisions for the game page (`web/`). Change them here first, then in the code.
 
 ## The robot
 
-Drawn like the logo: thick ink outline, a solid coloured head, a cream screen for a face and solid oval eyes. Each mode has its own robot: Challenge is the orange logo robot with a stopwatch, Free draw a blue round head with a crayon, AI draws a green painter with a beret and brush, AI thinks a purple TV head with a magnifier.
+Drawn like the logo: thick ink outline, a solid coloured head, a cream screen for a face and solid oval eyes. Each mode has its own robot: Challenge is the orange logo robot with a stopwatch, Daily a yellow one with a sun on its antenna and a calendar page, Levels a red one with a flag and a star, Class room a teal one with two antennas and a megaphone, Free draw a blue round head with a crayon, AI draws a green painter with a beret and brush, AI thinks a purple TV head with a magnifier.
 
 One face for each moment (the face names are the code's keys); the numbers come from CLIP's first guess:
 
@@ -70,3 +70,12 @@ Inspired by one-button arcade games: start in one tap, short rounds, a single nu
 - **Leaving a run** counts as ending it: the score is saved.
 - **Result**: "Share score" shares on phones and copies on computers.
 - **Leaderboard**: runs with 0 points are not listed; accounts carry a small person icon.
+
+## Daily, levels, class room and badges
+
+- **Top bar**: the four ways to play (Challenge, Daily, Levels, Room), a dashed line, then the three ways to explore the AI. Badges sit behind an award icon next to the sound button. On phones the top bar keeps only the four ways to play; the home page's bottom bar has all seven.
+- **Daily and levels** reuse the playing screen. Without hearts, the row under the word card shows one dot per word: green when guessed, red when missed, yellow for the current word. Skip costs nothing there.
+- **Fair judging**: when CLIP's second or third guess counts, the bubble says "Close enough!" and which guess it was. When the word is in the top 5 but does not count yet, the robot leans in and says "Getting warm!".
+- **Levels** are a grid of cards: number, stars and "Easy words · 21 s". Locked levels are dashed, faded and show a lock.
+- **Class room**: the join form and the host form sit side by side. In the lobby the canvas shows the room code in large letters and the join address, so a teacher can put it on the projector. The right column lists players with a crown for the host, a tick and the time for those who finished, and the host's "Next word" button.
+- **Result**: the stamp changes by mode ("Daily done!", "Level 2 passed!"), levels show stars and a "Level 3" button, and new badges appear as chips and a toast.

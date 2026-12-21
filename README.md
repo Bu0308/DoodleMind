@@ -27,18 +27,30 @@ On the first start the app computes features for the 3,450 example drawings (abo
 
 Inspired by one-button games: start right away, short runs, one number to beat, and an instant restart when you lose.
 
-- You have **3 hearts**. For each word, CLIP must get it right (its top guess) before time runs out.
+- You have **3 hearts**. For each word, CLIP must recognise your drawing before time runs out.
 - Running out of time or pressing Skip costs 1 heart and breaks your streak. No hearts left ends the run.
 - The clock starts at 20 seconds and loses 1 second for every word solved, down to 10 seconds.
 - Easy words come first, then harder ones. Difficulty comes from CLIP's measured accuracy on each word (`results/per_class.json`).
+- Only words CLIP gets right at least 40 % of the time are played (173 of 345), so a good drawing is rarely missed. Easy words have 60 % or more, Medium 50–60 %, Hard 40–50 %.
+- Easy words need CLIP's first guess. A Medium word also counts as CLIP's second guess and a Hard word as its third, as long as CLIP gives it at least 15 %. When the word is in CLIP's top 5 but does not count yet, the robot says "Getting warm".
 - Points per word = 10 + 90 × the share of time left, multiplied by your streak: x1, x1.5 after 3 words, x2 after 6, up to x3.
 - The leaderboard keeps each player's best run. The server keeps the clock and the score, so the browser cannot cheat.
 
-Four modes, each with its own robot whose 8 faces follow how confident CLIP is:
+## More ways to play
+
+- **Daily challenge** (`#/daily`): the same 10 words for everyone today, picked from the date (4 Easy, 4 Medium, 2 Hard). 20 seconds each, no hearts. Only a player's first try counts on today's board.
+- **Levels** (`#/levels`): 12 levels of 5 words. Get 3 to pass and open the next level; 4 words give 2 stars, all 5 give 3. Each level is 1 second faster (from 21 s down to 12 s) and draws from harder piles. Progress is saved for named players and accounts.
+- **Class room** (`#/room`): a host creates a room and shows its 4-letter code; players join from their own phones or laptops. Everyone draws the same word at the same time for 30 seconds; faster drawings score more. The host starts each word, and the room shows who has finished.
+- **Badges** (`#/badges`): 13 badges for things like a first game, a streak of 6, a drawing guessed in under 3 seconds, three daily challenges, passing level 5 or winning a class room.
+
+Seven modes, each with its own robot whose 8 faces follow how confident CLIP is:
 
 | Mode | What you do | Model |
 |---|---|---|
 | Challenge | Draw word after word, 3 hearts, scored | CLIP classifying 345 classes |
+| Daily | The same 10 words for everyone today | CLIP |
+| Levels | 12 levels of 5 words, stars to collect | CLIP |
+| Class room | A whole class draws the same word at once | CLIP |
 | Free draw | Draw anything and ask the AI about it | CLIP, plus BLIP for captions, questions and the heatmap |
 | AI draws | Type a word; the AI finds the best match among 13,800 drawings and redraws it stroke by stroke | CLIP text-to-image search |
 | AI thinks | Replay a real drawing and watch CLIP change its mind stroke by stroke | CLIP |
@@ -110,7 +122,9 @@ uv run --with playwright python e2e.py 60 && .venv/bin/python e2e_score.py
 |---|---|
 | `doodle.py` | stroke rendering, canvas clean-up, the CLIP guesser (prompts + example drawings) |
 | `vlm.py` | CLIP and BLIP wrappers, Grad-CAM heatmap |
-| `game.py` | game rules, scoring, leaderboard, JSON API |
+| `game.py` | game rules, scoring, leaderboard, daily challenge, levels, JSON API |
+| `rooms.py` | class rooms: codes, rounds, live scores |
+| `badges.py` | player stats and badges |
 | `auth.py` | optional accounts: sign up, sign in, reserved names |
 | `app.py` | server: the game at `/`, the API at `/api`, the older Gradio UI at `/lab` |
 | `web/` | the game page: HTML, hand-drawn CSS, JavaScript, bundled fonts, icons and logo |

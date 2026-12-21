@@ -145,6 +145,30 @@ const SKINS = {
     screen: `<rect x="45" y="39" width="84" height="64" rx="16" fill="${SCREEN}"/>`,
     chest: `<circle cx="79" cy="167" r="3.5"/><circle cx="95" cy="167" r="3.5"/>`,
   },
+  // Daily: yellow, a little sun on its antenna, holding a calendar page
+  sun: {
+    tint: "#f5b820",
+    hand: `<path d="M39 181l-12-10"/><rect x="8" y="150" width="22" height="22" rx="3" fill="${SCREEN}"/><path d="M8 157h22M14 147v6M24 147v6" stroke-width="2.5"/>`,
+    top: (b) => `<path d="M87 29V19"/><circle cx="87" cy="12" r="7" fill="${b}"/><path d="M87 0v-2M75 6l-3-2M99 6l3-2M73 14h-4M101 14h4" stroke-width="3"/>`,
+    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
+    chest: `<path d="M78 166h18M78 172h12" stroke-width="3"/>`,
+  },
+  // Levels: red, a flag on its antenna, holding a star
+  flag: {
+    tint: "#e5484d",
+    hand: `<path d="M39 181l-10-14"/><path d="M22 146l3.5 7 7.7 1-5.6 5.3 1.4 7.6L22 163.3l-7 3.6 1.4-7.6-5.6-5.3 7.7-1z" fill="#ffd43b" stroke-width="2.5"/>`,
+    top: (b) => `<path d="M87 29V4"/><path d="M87 5c8-3 14 3 22 0v12c-8 3-14-3-22 0z" fill="${b}"/>`,
+    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
+    chest: `<path d="M77 170l5-5 5 5 5-5 5 5" stroke-width="3"/>`,
+  },
+  // Class room: teal, two short antennas, holding a megaphone
+  horn: {
+    tint: "#12a594",
+    hand: `<path d="M39 181l-8-12"/><path d="M30 168l-6-22 18 6z" fill="#ffd43b" stroke-width="3"/><path d="M14 146l-6-4M12 156h-7" stroke-width="2.5"/>`,
+    top: (b) => `<path d="M72 30l-6-16M102 30l6-16"/><circle cx="65" cy="10" r="6" fill="${b}"/><circle cx="109" cy="10" r="6" fill="${b}"/>`,
+    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
+    chest: `<circle cx="80" cy="168" r="3" fill="var(--ink)" stroke="none"/><circle cx="87" cy="168" r="3" fill="var(--ink)" stroke="none"/><circle cx="94" cy="168" r="3" fill="var(--ink)" stroke="none"/>`,
+  },
 };
 let SKIN = "tictac";
 const robot = (k, skin = SKIN) => {
@@ -296,8 +320,9 @@ function latest(send) {
   };
 }
 
-/* -------------------------------------------------------------- khung chung */
-const MODES = [["#/", "timer", "Challenge"], ["#/free", "brush", "Free draw"], ["#/ai-draws", "wand-sparkles", "AI draws"], ["#/ai-thinks", "eye", "AI thinks"]];
+/* ------------------------------------------------------------ shared frame */
+const MODES = [["#/", "timer", "Challenge"], ["#/daily", "calendar", "Daily"], ["#/levels", "flag", "Levels"], ["#/room", "users", "Room"],
+  ["#/free", "brush", "Free draw", "x"], ["#/ai-draws", "wand-sparkles", "AI draws", "x"], ["#/ai-thinks", "eye", "AI thinks", "x"]];
 const muteBtn = () => `<button class="icon-btn" data-mute aria-label="${store.muted ? "Sound on" : "Sound off"}" title="${store.muted ? "Sound on" : "Sound off"}">${icon(store.muted ? "volume-x" : "volume-2")}</button>`;
 function topbar(active) {
   const best = ME?.points != null ? ` · Best ${num(ME.points)}` : "";
@@ -305,8 +330,8 @@ function topbar(active) {
     ? `<a class="chip" href="#/account" title="Your account">${icon("user-round")}<span class="nm">${esc(store.account)}</span>${best}</a>`
     : `<a class="chip" href="#/account">${icon("log-in")}<span>Sign in</span></a>`;
   return `<header class="topbar"><a class="logo" href="#/" aria-label="DoodleMind, home"><img class="logo-mark" src="mark.png" alt="" width="44" height="44"><span class="logo-text">Doodle<span class="mind">Mind</span></span></a>
-  <nav class="nav" aria-label="Modes">${MODES.map(([h, i, t]) => `<a href="${h}" title="${t}" ${h === active ? 'aria-current="page"' : ""}>${icon(i)}<span>${t}</span></a>`).join("")}</nav>
-  <span class="spacer"></span>${chip}${muteBtn()}</header>`;
+  <nav class="nav" aria-label="Modes">${MODES.map(([h, i, t, x]) => `<a href="${h}" title="${t}" class="${x || ""}" ${h === active ? 'aria-current="page"' : ""}>${icon(i)}<span>${t}</span></a>`).join("")}</nav>
+  <span class="spacer"></span>${chip}<a class="icon-btn" href="#/badges" title="Badges" aria-label="Badges" ${active === "#/badges" ? 'aria-current="page"' : ""}>${icon("award")}</a>${muteBtn()}</header>`;
 }
 function boardHtml(board, title = "Leaderboard") {
   const rows = board?.rows || [];
@@ -327,7 +352,7 @@ async function loadMe() {
 /* -------------------------------------------------------------------- home */
 function home(root) {
   root.innerHTML = `<div class="home"><div class="book">
-  <nav class="tabs" aria-label="Modes">${MODES.map(([h, i, t]) => `<a href="${h}" ${h === "#/" ? 'aria-current="page"' : ""}>${icon(i)}${t}</a>`).join("")}</nav>
+  <nav class="tabs" aria-label="Modes">${MODES.map(([h, i, t]) => `<a href="${h}" title="${t}" ${h === "#/" ? 'aria-current="page"' : ""}>${icon(i)}<span>${t}</span></a>`).join("")}</nav>
   <div class="spread">
     <section class="page left">
       <div class="row"><a class="logo" href="#/"><img class="logo-mark" src="mark.png" alt="" width="44" height="44"><span>Doodle<span class="mind">Mind</span></span></a><span class="spacer"></span>${muteBtn()}</div>
@@ -339,6 +364,7 @@ function home(root) {
         <input id="pn" class="input" maxlength="24" autocomplete="nickname" placeholder="For example: Team 1" value="${esc(store.player)}"></form>
         <p class="acct-line muted">Want to keep your name and best score? <a href="#/account?signup">Create an account</a> or <a href="#/account">sign in</a>. Optional.</p>`}
       <p class="best-line" data-best></p>
+      <p class="best-line"><a href="#/badges" data-badges>${icon("award")}<span>Badges</span></a></p>
       <div class="row"><button class="btn primary big" data-go>${icon("play")}Play now</button><span class="muted" data-kbd>or press <kbd>Space</kbd></span></div>
     </section>
     <section class="page">
@@ -364,6 +390,10 @@ function home(root) {
     if (b) $("[data-board]", root).innerHTML = boardHtml(b);
   };
   loadMe().then(showBest);
+  api("/badges?me=" + encodeURIComponent(who())).then((d) => {
+    const a = $("[data-badges] span", root);
+    if (a && !d.guest) a.textContent = `Badges: ${d.badges.filter((b) => b.earned).length} of ${d.badges.length}`;
+  }).catch(() => {});
   const onMe = (e) => showBest(e.detail);
   addEventListener("dm:me", onMe);
   let t;
@@ -435,12 +465,17 @@ const timerHtml = () => `<div class="timer" data-timer role="timer"><svg viewBox
 
 function play(root) {
   const player = who();
-  root.innerHTML = `${topbar("#/")}<main class="wrap">
+  const q = qs();
+  const mode = q.has("daily") ? "daily" : q.has("level") ? "levels" : "challenge";
+  const stage = Math.max(1, Math.min(12, parseInt(q.get("level"), 10) || 1));
+  const back = { challenge: "#/", daily: "#/daily", levels: "#/levels" }[mode];
+  const hearts = mode === "challenge";
+  root.innerHTML = `${topbar(back)}<main class="wrap">
   <div class="top">
     <div class="wordcard" data-word><span class="tape"></span><span class="lbl">Getting a word…</span><span class="word">…</span></div>
     <div class="hud"><div class="hearts" data-hearts></div><div class="score"><span data-score>0</span><small>points</small><span data-mult></span></div></div>
     <span class="spacer"></span>
-    <button class="btn skip" data-skip title="Skip this word, lose 1 heart">${icon("skip-forward")}<span>Skip (−1 heart)</span></button>
+    <button class="btn skip" data-skip title="${hearts ? "Skip this word, lose 1 heart" : "Skip this word"}">${icon("skip-forward")}<span>${hearts ? "Skip (−1 heart)" : "Skip"}</span></button>
     ${timerHtml()}
   </div>
   <div class="grid2">
@@ -457,9 +492,16 @@ function play(root) {
   $("[data-word] .lbl", root).textContent = "First word coming up…";
 
   const hud = (s, broke = false) => {
-    $("[data-hearts]", root).innerHTML = Array.from({ length: s.max_lives }, (_, i) =>
-      `<svg class="heart ${i < s.lives ? "" : "lost"} ${broke && i === s.lives ? "breaking" : ""}" viewBox="0 0 32 32" aria-hidden="true">${HEART}</svg>`).join("");
-    $("[data-hearts]", root).setAttribute("aria-label", `${s.lives} hearts left`);
+    if (s.max_lives) {
+      $("[data-hearts]", root).innerHTML = Array.from({ length: s.max_lives }, (_, i) =>
+        `<svg class="heart ${i < s.lives ? "" : "lost"} ${broke && i === s.lives ? "breaking" : ""}" viewBox="0 0 32 32" aria-hidden="true">${HEART}</svg>`).join("");
+      $("[data-hearts]", root).setAttribute("aria-label", `${s.lives} hearts left`);
+    } else {
+      const total = s.total || (mode === "daily" ? 10 : 5);
+      $("[data-hearts]", root).innerHTML = `<span class="pips">${Array.from({ length: total }, (_, i) =>
+        `<i class="${gallery[i] ? (gallery[i].ok ? "ok" : "bad") : i === gallery.length && phase === "draw" ? "now" : ""}"></i>`).join("")}</span>`;
+      $("[data-hearts]", root).setAttribute("aria-label", `${gallery.filter((g) => g.ok).length} of ${total} words guessed`);
+    }
     $("[data-hearts]", root).setAttribute("role", "img");
     $("[data-score]", root).textContent = num(s.score);
     const m = $("[data-mult]", root), had = m.textContent;
@@ -469,7 +511,8 @@ function play(root) {
   };
   const showWord = (s) => {
     const w = $("[data-word]", root);
-    w.innerHTML = `<span class="tape"></span><span class="lbl">Word ${s.index} · draw this:</span><span class="word">${esc(s.word.en)}</span>`;
+    const where = mode === "levels" ? `Level ${stage} · word ${s.index} of ${s.total}` : s.total ? `Word ${s.index} of ${s.total}` : `Word ${s.index}`;
+    w.innerHTML = `<span class="tape"></span><span class="lbl">${where} · draw this:</span><span class="word">${esc(s.word.en)}</span>`;
     w.classList.remove("new"); void w.offsetWidth; w.classList.add("new");
   };
   const stamp = (html, bad, plus = "", sub = "") => {
@@ -511,7 +554,7 @@ function play(root) {
     if (r.event === "fail") return failed(r);
     if (phase !== "draw") return;
     const [face, html] = readGuesses(r.guesses, st.word.en);
-    setAI(root, face, html);
+    setAI(root, r.near ? "sap-ra" : face, r.near ? `${html}<small>Getting warm! Add a detail or two.</small>` : html);
     if (r.state?.left != null) {
       const server = performance.now() + r.state.left * 1000;
       if (Math.abs(server - deadline) > 600) deadline = server;
@@ -519,12 +562,15 @@ function play(root) {
   }
   function solved(r) {
     phase = "between"; pad.locked = true; $("[data-skip]", root).disabled = true;
-    setAI(root, "vui", `<span><b>${Nm(r.word)}</b>! Did I get it?</span><small>Got it in ${num(r.seconds, 1)} seconds</small>`);
+    setAI(root, "vui", r.rank > 1
+      ? `<span>Is it <b>${Nm(r.word)}</b>? Close enough!</span><small>It was my #${r.rank} guess · ${num(r.seconds, 1)} seconds</small>`
+      : `<span><b>${Nm(r.word)}</b>! Did I get it?</span><small>Got it in ${num(r.seconds, 1)} seconds</small>`);
     stamp(`${icon("party-popper")}The AI got it!`, false, `+${num(r.points)}`, r.multiplier > 1 ? `Streak: points x${num(r.multiplier, 1)}` : "");
     sfx.ding(); navigator.vibrate?.(40);
     gallery.push({ word: r.word, img: pad.snapshot(), ok: true, seconds: r.seconds, points: r.points });
     hud(r.state); st = { ...st, score: r.state.score };
     if (best != null && !beat && r.state.score > best) { beat = true; setTimeout(() => { if (alive) { toast("New best! Hold on to those hearts!"); sfx.record(); } }, 700); }
+    if (r.state.phase === "over") { phase = "over"; done(r.summary); return; }
     setTimeout(next, reduced ? 900 : 1500);
   }
   function failed(r) {
@@ -536,10 +582,13 @@ function play(root) {
     padEl.classList.remove("shake"); void padEl.offsetWidth; padEl.classList.add("shake");
     gallery.push({ word: w, img: pad.hasInk() ? pad.snapshot() : null, ok: false, skipped: r.reason === "skip" });
     hud(r.state, true);
-    if (phase === "over") {
-      RUN = { id: st.id, player, gallery, summary: r.summary };
-      setTimeout(() => { if (alive) location.hash = "#/result"; }, 1900);
-    } else setTimeout(next, reduced ? 1000 : 1700);
+    if (phase === "over") done(r.summary);
+    else setTimeout(next, reduced ? 1000 : 1700);
+  }
+  function done(summary) {
+    RUN = { id: st.id, player, gallery, summary, mode, stage };
+    hud({ ...st, total: st.total });
+    setTimeout(() => { if (alive) location.hash = "#/result"; }, 1900);
   }
   async function next() {
     if (!alive) return;
@@ -564,7 +613,7 @@ function play(root) {
   const key = (e) => { if (e.key.toLowerCase() === "z" && !e.target.closest("input")) { e.preventDefault(); pad.undo(); } };
   addEventListener("keydown", key);
 
-  hud({ max_lives: META.lives, lives: META.lives, score: 0, multiplier: 1 });
+  hud(hearts ? { max_lives: META.lives, lives: META.lives, score: 0, multiplier: 1 } : { max_lives: null, total: mode === "daily" ? 10 : 5, score: 0, multiplier: 1 });
   let best = null, beat = false, quitSent = false;
   /* Leaving mid-run still counts: the server ends the run and keeps the score. */
   const quit = () => {
@@ -591,14 +640,16 @@ function play(root) {
         sfx.tick();
         setTimeout(() => count(n - 1), 700);
       };
-      if (localStorage.getItem("dm.seen")) { setAI(root, "cho", "<span>Ready?</span>"); count(3); return; }
+      const seen = "dm.seen" + (hearts ? "" : "." + mode);
+      const ready0 = mode === "levels" ? `<span>Level ${stage}: get 3 of 5!</span>` : mode === "daily" ? "<span>Today's 10 words. Ready?</span>" : "<span>Ready?</span>";
+      if (localStorage.getItem(seen)) { setAI(root, "cho", ready0); count(3); return; }
       setAI(root, "vui", "<span>First time? It's easy!</span>");
       layer.innerHTML = `<div class="howto"><h3>How to play</h3><ol>
         <li>Read the word on the yellow note and draw it here.</li>
         <li>I guess after every stroke. When I get it, you score.</li>
-        <li>The faster I guess, the more points. Stuck? Press <b>Skip</b> (costs 1 heart).</li></ol>
+        <li>${hearts ? "The faster I guess, the more points. Stuck? Press <b>Skip</b> (costs 1 heart)." : mode === "daily" ? "Everyone gets the same 10 words today. Only your first try counts." : `Get 3 of the 5 words to pass level ${stage}.`}</li></ol>
         <button class="btn primary big" data-ready>${icon("play")}Ready!</button></div>`;
-      const ready = () => { localStorage.setItem("dm.seen", "1"); removeEventListener("keydown", onKey); setAI(root, "cho", "<span>Ready?</span>"); count(3); };
+      const ready = () => { localStorage.setItem(seen, "1"); removeEventListener("keydown", onKey); setAI(root, "cho", ready0); count(3); };
       const onKey = (e) => { if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); ready(); } };
       addEventListener("keydown", onKey);
       $("[data-ready]", layer).onclick = ready;
@@ -608,11 +659,15 @@ function play(root) {
 
   async function begin() {
     try {
-      const r = await api("/run", { player });
+      const r = await api("/run", { player, mode, stage });
       if (!alive) return;
       best = r.best;
       sfx.start(); startWord(r.state);
     } catch (e) {
+      if (e.status === 403) {
+        setAI(root, "buon", `<span>${esc(e.message)}</span><div class="row"><a class="btn sm" href="${back}">${icon("arrow-left")}Back</a></div>`, true);
+        return;
+      }
       if (e.status === 409) {
         setAI(root, "boi-roi", `<span>${esc(e.message)}</span><div class="row"><a class="btn sm" href="#/account">${icon("log-in")}Sign in</a><a class="btn sm" href="#/">Change name</a></div>`, true);
         return;
@@ -628,35 +683,51 @@ function play(root) {
 /* ------------------------------------------------------------------ result */
 function over(root) {
   if (!RUN?.summary) { location.replace("#/"); return; }
-  const s = RUN.summary, g = RUN.gallery;
+  const s = RUN.summary, g = RUN.gallery, mode = s.mode || "challenge";
   const item = (it) => `<figure class="g-item ${it.ok ? "ok" : "bad"}"><div class="img">${it.img ? `<img src="${it.img}" alt="Drawing of ${esc(it.word.en)}">` : `<div class="empty" style="height:100%;display:grid;place-items:center">${it.skipped ? "Skipped" : "Not drawn"}</div>`}<span class="mark" aria-label="${it.ok ? "Solved" : "Missed"}">${it.ok ? "✓" : "✗"}</span></div>
     <figcaption><b>${esc(it.word.en)}</b><span>${it.ok ? `${num(it.seconds, 1)}s · +${num(it.points)}` : ""}</span></figcaption></figure>`;
   const gap = s.previous_best != null && !s.record ? s.previous_best - s.score + 1 : null;
-  root.innerHTML = `${topbar("#/")}<main class="wrap"><div class="grid2 res">
+  const happy = mode === "challenge" ? s.record : mode === "levels" ? s.passed : s.solved >= 5;
+  const head = mode === "challenge" ? (s.record ? `${icon("trophy")}New best!` : "Out of hearts!")
+    : mode === "daily" ? `${icon("calendar-check")}Daily done!` : s.passed ? `${icon("flag")}Level ${s.stage} passed!` : `Level ${s.stage} not passed`;
+  const note = mode === "challenge" ? (gap ? `Your best is ${num(s.previous_best)}. Only ${num(gap)} points short!` : "")
+    : mode === "daily" ? (s.counted ? "Your score is on today's board. New words tomorrow!" : RUN.player === "Anonymous" ? "Type a name to get on today's board." : "Only your first try counts on today's board.")
+    : s.passed ? (s.next ? `Level ${s.next} is open!` : "You passed every level!") : `Get ${s.need} of 5 words to pass.`;
+  const buttons = mode === "challenge"
+    ? `<button class="btn primary big" data-again>${icon("rotate-ccw")}Play again</button><button class="btn" data-share>${icon("share-2")}Share score</button><a class="btn ghost" href="#/">Home</a>`
+    : mode === "daily"
+      ? `<a class="btn primary big" href="#/daily">${icon("calendar")}Today's board</a><button class="btn" data-share>${icon("share-2")}Share score</button><a class="btn ghost" href="#/">Home</a>`
+      : `${s.next ? `<a class="btn primary big" href="#/play?level=${s.next}" data-go>${icon("play")}Level ${s.next}</a><button class="btn" data-again>${icon("rotate-ccw")}Retry</button>` : `<button class="btn primary big" data-again>${icon("rotate-ccw")}Try again</button>`}<a class="btn ghost" href="#/levels">All levels</a>`;
+  root.innerHTML = `${topbar({ challenge: "#/", daily: "#/daily", levels: "#/levels" }[mode])}<main class="wrap"><div class="grid2 res">
     <section class="sheet gallery"><h2>Your drawings this run</h2>${g.length ? `<div class="g-grid">${g.map(item).join("")}</div>` : `<p class="empty">No drawings in this run.</p>`}</section>
     <div style="display:grid;gap:22px;align-content:start;min-width:0">
       <section class="sheet res-card">
-        <div class="res-head">${robot(s.record ? "vui" : "buon")}<span class="stamp ${s.record ? "" : "bad"}">${s.record ? `${icon("trophy")}New best!` : "Out of hearts!"}</span></div>
+        <div class="res-head">${robot(happy ? "vui" : "buon")}<span class="stamp ${happy ? "" : "bad"}">${head}</span>${mode === "levels" ? starsHtml(s.stars) : ""}</div>
         <div class="stats"><div><small>Points</small><span class="big-num">${num(s.score)}</span></div><div><small>Solved</small><span class="big-num">${s.solved}/${s.words}</span></div><div><small>Best streak</small><span class="big-num">${s.best_streak}</span></div></div>
-        ${gap ? `<p class="muted">Your best is ${num(s.previous_best)}. Only ${num(gap)} points short!</p>` : ""}
+        ${note ? `<p class="muted">${note}</p>` : ""}
+        ${s.badges?.length ? `<div class="new-badges"><b>${icon("award")}New badge${s.badges.length > 1 ? "s" : ""}!</b>${s.badges.map(badgeChip).join("")}</div>` : ""}
         <div class="quote" data-cap>The AI is looking at your drawing <span class="dots-wait"><i></i><i></i><i></i></span></div>
-        <div class="row"><button class="btn primary big" data-again>${icon("rotate-ccw")}Play again</button><button class="btn" data-share>${icon("share-2")}Share score</button><a class="btn ghost" href="#/">Home</a></div>
-        <p class="muted" style="font-size:16px" data-kbd>Press <kbd>Space</kbd> to play again.</p>
+        <div class="row">${buttons}</div>
+        ${mode === "daily" ? "" : `<p class="muted" style="font-size:16px" data-kbd>Press <kbd>Space</kbd> to ${mode === "levels" && s.next ? "play the next level" : "play again"}.</p>`}
       </section>
-      ${boardHtml(s.board)}
+      ${mode === "levels" ? "" : boardHtml(s.board, mode === "daily" ? "Today's board" : "Leaderboard")}
     </div></div></main>`;
-  (s.record ? sfx.record : sfx.over)();
-  if (s.board?.rank) ME = { points: Math.max(s.score, s.previous_best || 0), rank: s.board.rank };
+  (happy ? sfx.record : sfx.over)();
+  if (s.badges?.length) setTimeout(() => toast(`New badge: ${s.badges.map((b) => b.title).join(", ")}!`), 900);
+  if (mode === "challenge" && s.board?.rank) ME = { points: Math.max(s.score, s.previous_best || 0), rank: s.board.rank };
   api(`/run/${RUN.id}/caption`).then((c) => {
     const q = $("[data-cap]", root); if (!q) return;
     if (!c.caption) { q.remove(); return; }
     q.innerHTML = `<b>The AI describes your “${esc(c.word.en)}”:</b> “${esc(c.caption)}”`;
   }).catch(() => $("[data-cap]", root)?.remove());
-  const again = () => { RUN = null; location.hash = "#/play"; };
-  $("[data-again]", root).onclick = again;
-  $("[data-share]", root).onclick = async () => {
+  const again = () => { RUN = null; location.hash = mode === "levels" ? `#/play?level=${s.next || s.stage}` : "#/play"; };
+  const retry = () => { RUN = null; location.hash = mode === "levels" ? `#/play?level=${s.stage}` : "#/play"; };
+  if ($("[data-again]", root)) $("[data-again]", root).onclick = retry;
+  if ($("[data-share]", root)) $("[data-share]", root).onclick = async () => {
     const url = META.lan_url || location.origin;
-    const text = `I scored ${num(s.score)} points in DoodleMind: the AI guessed ${s.solved}/${s.words} of my drawings, best streak ${s.best_streak}. Beat that!`;
+    const text = mode === "daily"
+      ? `DoodleMind daily ${s.day}: ${num(s.score)} points, the AI guessed ${s.solved}/${s.words} of my drawings. Can you beat it?`
+      : `I scored ${num(s.score)} points in DoodleMind: the AI guessed ${s.solved}/${s.words} of my drawings, best streak ${s.best_streak}. Beat that!`;
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "DoodleMind", text, url }); return; }
       if (!(await copy(`${text} ${url}`))) throw new Error("copy");
@@ -664,7 +735,7 @@ function over(root) {
     } catch (e) { if (e.name !== "AbortError") toast("Could not copy. Take a screenshot instead."); }
   };
   if (matchMedia("(pointer: coarse)").matches) $("[data-kbd]", root).remove();
-  const key = (e) => { if (e.code === "Space" && !e.target.closest("input, button, a")) { e.preventDefault(); again(); } };
+  const key = (e) => { if (mode !== "daily" && e.code === "Space" && !e.target.closest("input, button, a")) { e.preventDefault(); again(); } };
   addEventListener("keydown", key);
   return () => removeEventListener("keydown", key);
 }
@@ -860,15 +931,285 @@ function replayScreen(root) {
   return () => { alive = false; };
 }
 
+/* ------------------------------------------------------- shared bits for modes */
+const nameField = (id = "nm") => store.account
+  ? `<p class="acct-line">${icon("user-round")}<span>Playing as <b>${esc(store.account)}</b>.</span></p>`
+  : `<div class="field"><label for="${id}">Your name or team</label><input id="${id}" class="input" data-name maxlength="24" autocomplete="nickname" placeholder="For example: Team 1" value="${esc(store.player)}"></div>`;
+function bindName(root, then = null) {
+  const i = $("[data-name]", root);
+  if (!i) return;
+  let t;
+  i.oninput = () => { store.player = i.value.trim(); clearTimeout(t); if (then) t = setTimeout(then, 350); };
+}
+const qs = () => new URLSearchParams(location.hash.split("?")[1] || "");
+const starsHtml = (n, of = 3) => `<span class="stars" aria-label="${n} of ${of} stars">${Array.from({ length: of }, (_, i) => `<span class="${i < n ? "on" : ""}">${icon("star")}</span>`).join("")}</span>`;
+const badgeChip = (b) => `<span class="badge-chip">${icon(b.icon)}${esc(b.title)}</span>`;
+function untilMidnight() {
+  const now = new Date(), next = new Date(now); next.setHours(24, 0, 0, 0);
+  const m = Math.ceil((next - now) / 60000);
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+}
+
+/* ------------------------------------------------------------------ daily */
+function dailyPage(root) {
+  root.innerHTML = `${topbar("#/daily")}<main class="wrap">
+  <div class="page-title"><h1>Daily challenge</h1><p class="muted" data-day></p></div>
+  <div class="grid2 modes">
+    <section class="sheet mode-card">
+      ${aiCol("vui", "<span>Same 10 words for everyone today!</span><small>Who draws them best?</small>", "", "compact")}
+      <ol class="rules">
+        <li><b>10 words</b>, the same for every player today.</li>
+        <li><b>20 seconds</b> each, no hearts: a miss just scores 0.</li>
+        <li>Only your <b>first try</b> counts on today's board.</li>
+        <li>New words every day at midnight.</li>
+      </ol>
+      ${nameField("dn")}
+      <div data-state></div>
+    </section>
+    <div data-board>${boardHtml(null, "Today's board")}</div>
+  </div></main>`;
+  let alive = true;
+  const load = async () => {
+    try {
+      const d = await api("/daily?me=" + encodeURIComponent(who()));
+      if (!alive) return;
+      $("[data-day]", root).textContent = new Date(d.day + "T12:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+      $("[data-board]", root).innerHTML = boardHtml(d.board, "Today's board");
+      $("[data-state]", root).innerHTML = d.played != null
+        ? `<p class="done-line">${icon("calendar-check")}<span>You scored <b>${num(d.played)}</b> today. New words in ${untilMidnight()}.</span></p>`
+        : `<div class="row"><a class="btn primary big" href="#/play?daily">${icon("play")}Play today's words</a></div>${who() === "Anonymous" ? `<p class="muted">Type a name to get on the board.</p>` : ""}`;
+    } catch (e) { $("[data-state]", root).innerHTML = `<p class="err-line">${esc(e.message)}</p>`; }
+  };
+  bindName(root, load);
+  load();
+  return () => { alive = false; };
+}
+
+/* ----------------------------------------------------------------- levels */
+function levelsPage(root) {
+  root.innerHTML = `${topbar("#/levels")}<main class="wrap">
+  <div class="page-title"><h1>Levels</h1><p class="muted">5 words a level. Get 3 to pass and open the next one.</p></div>
+  <div class="lv-head">${aiCol("vui", "<span>Each level is a bit harder and faster.</span><small>All 5 words right: 3 stars!</small>", "", "compact")}<div class="lv-name">${nameField("ln")}<p class="muted" data-total></p></div></div>
+  <div class="lv-grid" data-grid></div></main>`;
+  let alive = true;
+  const load = async () => {
+    try {
+      const d = await api("/levels?me=" + encodeURIComponent(who()));
+      if (!alive) return;
+      const got = d.stages.reduce((n, s) => n + s.stars, 0);
+      $("[data-total]", root).innerHTML = `${icon("star")} ${got} of ${d.stages.length * 3} stars${who() === "Anonymous" ? " · type a name to save your levels" : ""}`;
+      $("[data-grid]", root).innerHTML = d.stages.map((s) => s.open
+        ? `<a class="lv ${s.stars ? "won" : ""}" href="#/play?level=${s.n}"><small>Level</small><span class="n">${s.n}</span>${starsHtml(s.stars)}<span class="lv-meta">${esc(s.label)} · ${s.seconds} s</span></a>`
+        : `<div class="lv locked" aria-label="Level ${s.n}, locked"><small>Level</small><span class="n">${s.n}</span>${icon("lock")}<span class="lv-meta">Pass level ${s.n - 1}</span></div>`).join("");
+    } catch (e) { $("[data-grid]", root).innerHTML = `<p class="err-line">${esc(e.message)}</p>`; }
+  };
+  bindName(root, load);
+  load();
+  return () => { alive = false; };
+}
+
+/* ----------------------------------------------------------------- badges */
+function badgesPage(root) {
+  root.innerHTML = `${topbar("#/badges")}<main class="wrap">
+  <div class="page-title"><h1>Badges</h1><p class="muted" data-sub>Earn them in any game mode.</p></div>
+  <div class="bd-stats" data-stats></div>
+  <div class="bd-grid" data-grid></div></main>`;
+  let alive = true;
+  api("/badges?me=" + encodeURIComponent(who())).then((d) => {
+    if (!alive) return;
+    const got = d.badges.filter((b) => b.earned).length, s = d.stats;
+    $("[data-sub]", root).textContent = d.guest ? "Type a name on the home page or sign in to collect badges." : `${who()} has ${got} of ${d.badges.length}.`;
+    $("[data-stats]", root).innerHTML = [["Games", s.games], ["Words guessed", s.solved], ["Best streak", s.best_streak], ["Daily days", s.days], ["Top level", s.top_level]]
+      .map(([k, v]) => `<div><small>${k}</small><b>${num(v)}</b></div>`).join("");
+    $("[data-grid]", root).innerHTML = d.badges.map((b) => `<div class="bd ${b.earned ? "earned" : ""}"><span class="bd-ic">${icon(b.earned ? b.icon : "lock")}</span><b>${esc(b.title)}</b><small>${esc(b.text)}</small></div>`).join("");
+  }).catch((e) => { $("[data-grid]", root).innerHTML = `<p class="err-line">${esc(e.message)}</p>`; });
+  return () => { alive = false; };
+}
+
+/* --------------------------------------------------------------- class room */
+const ROOM_KEY = "dm.room";
+const roomSaved = () => { try { return JSON.parse(sessionStorage.getItem(ROOM_KEY) || "null"); } catch { return null; } };
+function roomPage(root) {
+  const code = (qs().get("code") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+  const saved = roomSaved();
+  if (code && saved?.code === code) return roomGame(root, saved);
+  return roomJoin(root, code);
+}
+function roomJoin(root, code) {
+  root.innerHTML = `${topbar("#/room")}<main class="wrap">
+  <div class="page-title"><h1>Class room</h1><p class="muted">Everyone draws the same word at the same time. Faster drawings score more.</p></div>
+  <div class="grid2 modes">
+    <section class="sheet mode-card">
+      ${aiCol("vui", "<span>Got a code from your host?</span><small>Type it here to join.</small>", "", "compact")}
+      <form class="form" data-join>
+        ${nameField("rn")}
+        <div class="field"><label for="code">Room code</label><input id="code" class="input code-input" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" value="${esc(code)}" required></div>
+        <p class="err-line" data-err hidden></p>
+        <button class="btn primary big" type="submit">${icon("users")}Join room</button>
+      </form>
+    </section>
+    <section class="sheet mode-card">
+      <h2>${icon("plus")}Host a room</h2>
+      <p>You get a code to show the class. Players join from their phones or laptops, and you start each word.</p>
+      <form class="form" data-host>
+        <div class="field"><label for="rounds">Words in the game</label><select id="rounds" class="input"><option>3</option><option selected>5</option><option>10</option></select></div>
+        <p class="err-line" data-err2 hidden></p>
+        <button class="btn big" type="submit">${icon("plus")}Create room</button>
+      </form>
+      ${META.lan_url ? `<p class="lan">${icon("wifi")}<span>Players on the same Wi-Fi open <b>${esc(META.lan_url)}</b>.</span></p>` : ""}
+    </section>
+  </div></main>`;
+  bindName(root);
+  const codeIn = $("#code", root);
+  codeIn.oninput = () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z]/g, ""); };
+  const enter = (r) => {
+    sessionStorage.setItem(ROOM_KEY, JSON.stringify({ code: r.state.code, pid: r.pid }));
+    location.hash = `#/room?code=${r.state.code}`;
+  };
+  const fail = (el, e) => { el.hidden = false; el.textContent = e.message; };
+  $("[data-join]", root).onsubmit = async (e) => {
+    e.preventDefault();
+    const c = codeIn.value.trim();
+    if (c.length !== 4) return fail($("[data-err]", root), new Error("A room code has 4 letters."));
+    try { enter(await api(`/room/${c}/join`, { player: who() === "Anonymous" ? "" : who() })); }
+    catch (err) { fail($("[data-err]", root), err); }
+  };
+  $("[data-host]", root).onsubmit = async (e) => {
+    e.preventDefault();
+    try { enter(await api("/room", { player: who() === "Anonymous" ? "" : who(), rounds: Number($("#rounds", root).value) })); }
+    catch (err) { fail($("[data-err2]", root), err); }
+  };
+  if (!code) $("#rn", root)?.focus(); else codeIn.focus();
+}
+
+function roomGame(root, sess) {
+  const { code, pid } = sess;
+  const joinUrl = `${META.lan_url || location.origin}/#/room?code=${code}`;
+  root.innerHTML = `${topbar("#/room")}<main class="wrap">
+  <div class="top">
+    <div class="wordcard" data-word><span class="tape"></span><span class="lbl">Room ${esc(code)}</span><span class="word">…</span></div>
+    <div class="hud"><div class="round-line" data-round></div><div class="score"><span data-score>0</span><small>points</small></div></div>
+    <span class="spacer"></span>
+    ${timerHtml()}
+  </div>
+  <div class="grid2">
+    <div class="pad-col">${canvasHtml("Your drawing canvas")}${toolsHtml()}</div>
+    <div class="room-col">
+      ${aiCol("cho", "<span>Waiting for the host…</span>", "", "compact")}
+      <section class="sheet room-board"><div class="rb-head"><h3>${icon("users")}Room <span class="room-code-sm">${esc(code)}</span></h3><button class="btn sm ghost" data-leave>Leave</button></div>
+        <div data-players></div><div class="row" data-host-ctl></div></section>
+    </div>
+  </div></main>`;
+  const padEl = $("[data-pad]", root);
+  let alive = true, st = null, deadline = 0, lastSec = null, shownRound = -1, shownPhase = "";
+  const pad = new Pad(padEl, { onStroke: () => { if (st?.phase === "draw" && !st.me.solved) { if (!pad.hasInk()) setAI(root, "cho", "<span>Waiting for you to draw…</span>"); else guess(); } } });
+  bindTools(root, pad);
+  pad.locked = true;
+  const layer = (html) => { $(".stamp-layer", padEl)?.remove(); if (html) padEl.insertAdjacentHTML("beforeend", `<div class="stamp-layer">${html}</div>`); };
+  const players = (s) => s.players.map((p, i) => `<div class="b-row ${p.me ? "me" : ""} ${i === 0 && s.phase === "over" ? "first" : ""}"><span class="rank">${i + 1}</span><span class="nm">${esc(p.name)}${p.host ? `<span class="acct-badge" title="Host">${icon("crown")}</span>` : ""}</span><span class="pl-done">${s.phase !== "lobby" && p.solved ? `${icon("check")}${num(p.seconds, 1)}s` : ""}</span><span class="pt">${num(p.score)}</span></div>`).join("");
+
+  function apply(s) {
+    const fresh = s.round !== shownRound || s.phase !== shownPhase;
+    st = s;
+    $("[data-players]", root).innerHTML = players(s);
+    $("[data-score]", root).textContent = num(s.me.score);
+    $("[data-round]", root).textContent = s.round ? `Word ${s.round} of ${s.rounds}` : `${s.players.length} in the room`;
+    const ctl = $("[data-host-ctl]", root);
+    if (s.is_host && s.phase !== "draw" && s.phase !== "over") {
+      const label = s.phase === "lobby" ? "Start the first word" : s.round >= s.rounds ? "Show the results" : "Next word";
+      if (!$("[data-next]", ctl) || $("[data-next]", ctl).dataset.label !== label) {
+        ctl.innerHTML = `<button class="btn primary" data-next data-label="${label}">${icon("play")}${label}</button>`;
+        $("[data-next]", ctl).onclick = async (e) => { e.currentTarget.disabled = true; try { apply(await api(`/room/${code}/next`, { pid })); } catch (err) { toast(err.message); } };
+      }
+    } else if (s.phase === "over") {
+      ctl.innerHTML = `<a class="btn primary" href="#/room" data-new>${icon("plus")}New room</a><a class="btn ghost" href="#/">Home</a>`;
+      $("[data-new]", ctl).onclick = () => sessionStorage.removeItem(ROOM_KEY);
+    } else ctl.innerHTML = s.phase === "draw" ? "" : `<p class="muted">The host starts the next word.</p>`;
+    if (s.phase === "draw" && s.left != null) {
+      const server = performance.now() + s.left * 1000;
+      if (Math.abs(server - deadline) > 600) deadline = server;
+    }
+    if (!fresh) return;
+    shownRound = s.round; shownPhase = s.phase;
+    const w = $("[data-word]", root);
+    if (s.phase === "lobby") {
+      layer(`<span class="sub">Room code</span><span class="room-code">${esc(code)}</span><span class="sub">Join at ${esc(joinUrl.replace(/^https?:\/\//, ""))}</span>`);
+      setAI(root, "cho", s.is_host ? "<span>Show the code to the class.</span><small>Start when everyone is in.</small>" : "<span>You're in!</span><small>Waiting for the host to start…</small>");
+    } else if (s.phase === "draw") {
+      layer(""); pad.clear(); pad.locked = s.me.solved; lastSec = null;
+      w.innerHTML = `<span class="tape"></span><span class="lbl">Word ${s.round} of ${s.rounds} · draw this:</span><span class="word">${esc(s.word.en)}</span>`;
+      w.classList.remove("new"); void w.offsetWidth; w.classList.add("new");
+      sfx.start();
+      setAI(root, "cho", "<span>Waiting for you to draw…</span>");
+    } else if (s.phase === "reveal") {
+      pad.locked = true;
+      layer(s.me.solved ? `<span class="stamp">${icon("party-popper")}Got it!</span><span class="plus">+${num(s.me.points)}</span>` : `<span class="stamp bad">Time's up!</span><span class="sub">The word was: ${esc(s.word.en)}</span>`);
+      if (!s.me.solved) { setAI(root, "buon", `<span>I missed it…</span><small>The word was <b>${esc(s.word.en)}</b></small>`); sfx.fail(); }
+    } else if (s.phase === "over") {
+      pad.locked = true;
+      const top = s.players[0], won = top && top.me && top.score > 0;
+      layer(`<span class="stamp ${won ? "" : "bad"}">${icon("trophy")}${top?.score ? `${esc(top.name)} wins!` : "Game over"}</span><span class="sub">You scored ${num(s.me.score)} points</span>`);
+      setAI(root, won ? "vui" : "buon", won ? "<span>You won the room!</span>" : `<span>${top?.score ? `${esc(top.name)} won this time.` : "Nobody scored this time."}</span><small>Play again in a new room?</small>`);
+      (won ? sfx.record : sfx.over)();
+      for (const b of s.badges || []) toast(`New badge: ${b.title}!`);
+    }
+  }
+  const guess = latest(async () => {
+    if (st?.phase !== "draw" || st.me.solved) return;
+    try {
+      const r = await api(`/room/${code}/guess`, { pid, image: pad.png() });
+      if (!alive) return;
+      if (r.event === "solved") {
+        pad.locked = true;
+        setAI(root, "vui", r.rank > 1 ? `<span>Is it <b>${Nm(r.state.word)}</b>? Close enough!</span><small>It was my #${r.rank} guess · ${num(r.seconds, 1)} s</small>` : `<span><b>${Nm(r.state.word)}</b>! Got it in ${num(r.seconds, 1)} s</span>`);
+        layer(`<span class="stamp">${icon("party-popper")}Got it!</span><span class="plus">+${num(r.points)}</span><span class="sub">Waiting for the others…</span>`);
+        sfx.ding(); navigator.vibrate?.(40);
+      } else if (r.guesses.length && st.phase === "draw") {
+        const [face, html] = readGuesses(r.guesses, st.word.en);
+        setAI(root, r.near ? "sap-ra" : face, r.near ? `${html}<small>Getting warm! Add a detail or two.</small>` : html);
+      }
+      apply(r.state);
+    } catch (e) { if (alive) setAI(root, "loi", `<span>${esc(e.message)}</span>`, true); }
+  });
+  const poll = async () => {
+    try { const s = await api(`/room/${code}?pid=${pid}`); if (alive) apply(s); }
+    catch (e) {
+      if (!alive) return;
+      if (e.status === 404) { sessionStorage.removeItem(ROOM_KEY); clearInterval(timer); layer(`<span class="stamp bad">Room closed</span><span class="sub">${esc(e.message)}</span>`); $("[data-host-ctl]", root).innerHTML = `<a class="btn primary" href="#/room">${icon("users")}Join or host a room</a>`; }
+    }
+  };
+  const timer = setInterval(poll, 1000);
+  const tick = setInterval(() => {
+    const t = $("[data-timer]", root);
+    if (st?.phase !== "draw") { $("b", t).textContent = "–"; $(".arc", t).setAttribute("stroke-dashoffset", "0"); t.classList.remove("low"); return; }
+    const left = Math.max(0, (deadline - performance.now()) / 1000), sec = Math.ceil(left);
+    $(".arc", t).setAttribute("stroke-dashoffset", String(RING * (1 - left / st.seconds)));
+    $("b", t).textContent = sec; t.classList.toggle("low", sec <= 5); t.setAttribute("aria-label", `${sec} seconds left`);
+    if (sec !== lastSec && sec <= 5 && sec > 0 && !st.me.solved) sfx.tick();
+    lastSec = sec;
+  }, 100);
+  $("[data-leave]", root).onclick = async () => {
+    try { await api(`/room/${code}/leave`, { pid }); } catch { /* the room may be gone already */ }
+    sessionStorage.removeItem(ROOM_KEY); location.hash = "#/room";
+  };
+  const key = (e) => { if (e.key.toLowerCase() === "z" && !e.target.closest("input")) { e.preventDefault(); pad.undo(); } };
+  addEventListener("keydown", key);
+  poll();
+  return () => { alive = false; clearInterval(timer); clearInterval(tick); removeEventListener("keydown", key); };
+}
+
 /* ------------------------------------------------------------------ router */
-const ROUTES = { account: [account, "Account"], "": [home, "You draw, AI guesses!"], play: [play, "Playing"], result: [over, "Result"], free: [free, "Free draw"], "ai-draws": [aiDraw, "AI draws"], "ai-thinks": [replayScreen, "Watch the AI think"] };
+const ROUTES = { account: [account, "Account"], "": [home, "You draw, AI guesses!"], play: [play, "Playing"], result: [over, "Result"],
+  daily: [dailyPage, "Daily challenge"], levels: [levelsPage, "Levels"], room: [roomPage, "Class room"], badges: [badgesPage, "Badges"],
+  free: [free, "Free draw"], "ai-draws": [aiDraw, "AI draws"], "ai-thinks": [replayScreen, "Watch the AI think"] };
 const app = $("#app");
 let cleanup = null;
 function route() {
   cleanup?.(); cleanup = null;
   const key = location.hash.replace(/^#\/?/, "").split("?")[0];
   const [screen, title] = ROUTES[key] || ROUTES[""];
-  SKIN = { free: "bong", "ai-draws": "co", "ai-thinks": "lup" }[key] || "tictac";
+  const sub = key === "play" || key === "result" ? (location.hash.includes("daily") || RUN?.mode === "daily" && key === "result" ? "daily" : location.hash.includes("level") || RUN?.mode === "levels" && key === "result" ? "levels" : "") : key;
+  SKIN = { free: "bong", "ai-draws": "co", "ai-thinks": "lup", daily: "sun", levels: "flag", room: "horn" }[sub] || "tictac";
   document.title = `${title} · DoodleMind`;
   app.innerHTML = "";
   cleanup = screen(app) || null;
