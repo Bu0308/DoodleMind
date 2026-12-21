@@ -1,0 +1,2084 @@
+{
+  "n": 345,
+  "caption names the object ('a picture of')": 18.6,
+  "caption names the object ('a drawing of')": 18.8,
+  "VQA answer names the object": 16.8,
+  "examples": [
+    {
+      "word": "aircraft carrier",
+      "caption": "a boat on a white background",
+      "drawing_caption": "a boat on a white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "airplane",
+      "caption": "a fish with a long tail",
+      "drawing_caption": "a fish on a white background",
+      "vqa": "fish"
+    },
+    {
+      "word": "alarm clock",
+      "caption": "a clock with a cross on it",
+      "drawing_caption": "a skull with a cross on it",
+      "vqa": "clock"
+    },
+    {
+      "word": "ambulance",
+      "caption": "a car with the word ' car ' in the middle",
+      "drawing_caption": "a car on a white background",
+      "vqa": "car"
+    },
+    {
+      "word": "angel",
+      "caption": "a man in a suit and tie",
+      "drawing_caption": "a man in a suit and tie",
+      "vqa": "person"
+    },
+    {
+      "word": "animal migration",
+      "caption": "a clock on a white background",
+      "drawing_caption": "a clock on a white background",
+      "vqa": "kite"
+    },
+    {
+      "word": "ant",
+      "caption": "a black and white image of a bow",
+      "drawing_caption": "a bow with a bow on it",
+      "vqa": "scissors"
+    },
+    {
+      "word": "anvil",
+      "caption": "a graduation cap on a white background",
+      "drawing_caption": "a graduation cap on a white background",
+      "vqa": "toaster"
+    },
+    {
+      "word": "apple",
+      "caption": "a leaf that is drawn in the shape of a leaf",
+      "drawing_caption": "a leaf on a white background",
+      "vqa": "apple"
+    },
+    {
+      "word": "arm",
+      "caption": "a banana on a white background",
+      "drawing_caption": "a banana on a white background",
+      "vqa": "banana"
+    },
+    {
+      "word": "asparagus",
+      "caption": "a flower with the word ' love ' in the middle of it",
+      "drawing_caption": "a flower with the word ' love ' in the middle of it",
+      "vqa": "flower"
+    },
+    {
+      "word": "axe",
+      "caption": "a chinese character with a bow",
+      "drawing_caption": "a cross with a bow on it",
+      "vqa": "street sign"
+    },
+    {
+      "word": "backpack",
+      "caption": "a mug with a face drawn on it",
+      "drawing_caption": "a teapot with a cup in it",
+      "vqa": "mug"
+    },
+    {
+      "word": "banana",
+      "caption": "a banana on a white background",
+      "drawing_caption": "a banana on a white background",
+      "vqa": "banana"
+    },
+    {
+      "word": "bandage",
+      "caption": "a bow tie on a white background",
+      "drawing_caption": "a bow tie on a white background",
+      "vqa": "toothbrush"
+    },
+    {
+      "word": "barn",
+      "caption": "a black and white logo with the words,",
+      "drawing_caption": "a car with the letter v on it",
+      "vqa": "toaster"
+    },
+    {
+      "word": "baseball",
+      "caption": "a black and white drawing of a heart",
+      "drawing_caption": "a face with a black outline on a white background",
+      "vqa": "mouse"
+    },
+    {
+      "word": "baseball bat",
+      "caption": "a man with a beard and mustache",
+      "drawing_caption": "a horse with a long mane",
+      "vqa": "baseball bat"
+    },
+    {
+      "word": "basket",
+      "caption": "a hat on a white background",
+      "drawing_caption": "a hat on a white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "basketball",
+      "caption": "a pumpkin with the letter d in the middle",
+      "drawing_caption": "a pumpkin on a white background",
+      "vqa": "basketball hoop"
+    },
+    {
+      "word": "bat",
+      "caption": "a bat on a white background",
+      "drawing_caption": "a bat on a white background",
+      "vqa": "bat"
+    },
+    {
+      "word": "bathtub",
+      "caption": "a cup with a drink in it",
+      "drawing_caption": "a cup with a drink in it",
+      "vqa": "toaster"
+    },
+    {
+      "word": "beach",
+      "caption": "a shoe on a white background",
+      "drawing_caption": "a shoe on a white background",
+      "vqa": "surfboard"
+    },
+    {
+      "word": "bear",
+      "caption": "a black and white cat face",
+      "drawing_caption": "a cat ' s face on a white background",
+      "vqa": "cat"
+    },
+    {
+      "word": "beard",
+      "caption": "a black and white photo of a bird",
+      "drawing_caption": "a bird on a white background",
+      "vqa": "airplane"
+    },
+    {
+      "word": "bed",
+      "caption": "a black and white drawing of a couch",
+      "drawing_caption": "a couch with a white background",
+      "vqa": "bench"
+    },
+    {
+      "word": "bee",
+      "caption": "a bee on a white background",
+      "drawing_caption": "a bee on a white background",
+      "vqa": "bug"
+    },
+    {
+      "word": "belt",
+      "caption": "a black and white drawing of a man ' s torso",
+      "drawing_caption": "a man ' s torso with a belt around his waist",
+      "vqa": "fire hydrant"
+    },
+    {
+      "word": "bench",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "a square shape with a line in the middle",
+      "vqa": "light pole"
+    },
+    {
+      "word": "bicycle",
+      "caption": "a bike with a star on it",
+      "drawing_caption": "a bicycle on a white background",
+      "vqa": "bicycle"
+    },
+    {
+      "word": "binoculars",
+      "caption": "a bowl of food with the words fuck",
+      "drawing_caption": "a bowl with the word fuck on it",
+      "vqa": "boat"
+    },
+    {
+      "word": "bird",
+      "caption": "a duck that is drawn in black and white",
+      "drawing_caption": "a duck on a white background",
+      "vqa": "bird"
+    },
+    {
+      "word": "birthday cake",
+      "caption": "a cake on a white background",
+      "drawing_caption": "a cake with a candle on top",
+      "vqa": "sandwich"
+    },
+    {
+      "word": "blackberry",
+      "caption": "a black and white drawing of a flower",
+      "drawing_caption": "a hand holding a piece of paper",
+      "vqa": "hot dog"
+    },
+    {
+      "word": "blueberry",
+      "caption": "a black and white drawing of a circle",
+      "drawing_caption": "a face with a black outline",
+      "vqa": "mouse"
+    },
+    {
+      "word": "book",
+      "caption": "a black and white letter d",
+      "drawing_caption": "the letter d in black and white",
+      "vqa": "toaster"
+    },
+    {
+      "word": "boomerang",
+      "caption": "an arrow with a white background",
+      "drawing_caption": "an arrow with a white background",
+      "vqa": "arrow"
+    },
+    {
+      "word": "bottlecap",
+      "caption": "a black and white drawing of an oval object",
+      "drawing_caption": "an oval shaped object with a long tail and a long tail",
+      "vqa": "fish"
+    },
+    {
+      "word": "bowtie",
+      "caption": "a bow on a white background",
+      "drawing_caption": "a bow on a white background",
+      "vqa": "fish"
+    },
+    {
+      "word": "bracelet",
+      "caption": "a black and white drawing of a circle",
+      "drawing_caption": "a circle with a black and white background",
+      "vqa": "dog"
+    },
+    {
+      "word": "brain",
+      "caption": "a black and white line drawing of a piece of wood",
+      "drawing_caption": "a black and white line drawing of a black and white line drawing of a line drawing of a line drawing of a line drawing",
+      "vqa": "building"
+    },
+    {
+      "word": "bread",
+      "caption": "a car with a white background",
+      "drawing_caption": "a car on a white background",
+      "vqa": "street sign"
+    },
+    {
+      "word": "bridge",
+      "caption": "a hand drawn in black and white",
+      "drawing_caption": "a hand with a finger on it",
+      "vqa": "line"
+    },
+    {
+      "word": "broccoli",
+      "caption": "a black and white rose with a black outline",
+      "drawing_caption": "a rose on a white background",
+      "vqa": "flower"
+    },
+    {
+      "word": "broom",
+      "caption": "a black and white drawing of a broom",
+      "drawing_caption": "a broom and a broom on a white background",
+      "vqa": "broom"
+    },
+    {
+      "word": "bucket",
+      "caption": "a bucket with a bucket on it",
+      "drawing_caption": "a bucket with a bucket on it",
+      "vqa": "toilet"
+    },
+    {
+      "word": "bulldozer",
+      "caption": "a chair with a seat on it",
+      "drawing_caption": "a chair with a seat on it",
+      "vqa": "chair"
+    },
+    {
+      "word": "bus",
+      "caption": "a black and white truck with a white background",
+      "drawing_caption": "a truck on a white background",
+      "vqa": "train"
+    },
+    {
+      "word": "bush",
+      "caption": "a hand with two fingers on it",
+      "drawing_caption": "a hand with two fingers on it",
+      "vqa": "crown"
+    },
+    {
+      "word": "butterfly",
+      "caption": "the lungs and the lungs are shown in black and white",
+      "drawing_caption": "two lungs, one is black and the other is white",
+      "vqa": "apple"
+    },
+    {
+      "word": "cactus",
+      "caption": "a cactus on a white background",
+      "drawing_caption": "a cactus on a white background",
+      "vqa": "cactus"
+    },
+    {
+      "word": "cake",
+      "caption": "a cake on a white background",
+      "drawing_caption": "a cake on a white background",
+      "vqa": "toaster"
+    },
+    {
+      "word": "calculator",
+      "caption": "a piece of paper with a pencil in it",
+      "drawing_caption": "a piece of paper with a pencil in it",
+      "vqa": "refrigerator"
+    },
+    {
+      "word": "calendar",
+      "caption": "a black and white logo with the word ' s logo in the middle",
+      "drawing_caption": "a black and white line drawing of a line drawing of a line drawing of a line drawing",
+      "vqa": "fence"
+    },
+    {
+      "word": "camel",
+      "caption": "a black and white drawing of a hand",
+      "drawing_caption": "a hand with a finger on it",
+      "vqa": "fish"
+    },
+    {
+      "word": "camera",
+      "caption": "a camera on a white background",
+      "drawing_caption": "a camera on a white background",
+      "vqa": "camera"
+    },
+    {
+      "word": "camouflage",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "a pencil with a black stroke on a white background",
+      "vqa": "scissors"
+    },
+    {
+      "word": "campfire",
+      "caption": "a hand with a finger on it",
+      "drawing_caption": "a hand with a finger on it",
+      "vqa": "hand"
+    },
+    {
+      "word": "candle",
+      "caption": "a candle on a white background",
+      "drawing_caption": "a candle on a white background",
+      "vqa": "fire hydrant"
+    },
+    {
+      "word": "cannon",
+      "caption": "a black and white drawing of a woman ' s stomach",
+      "drawing_caption": "a woman ' s breast, with a large breast in the middle",
+      "vqa": "glasses"
+    },
+    {
+      "word": "canoe",
+      "caption": "a smiley face with a black and white background",
+      "drawing_caption": "a smiling face with a black and white background",
+      "vqa": "tree branch"
+    },
+    {
+      "word": "car",
+      "caption": "a truck on a white background",
+      "drawing_caption": "a truck on a white background",
+      "vqa": "truck"
+    },
+    {
+      "word": "carrot",
+      "caption": "a black and white image of an ice cream cone",
+      "drawing_caption": "an ice cream cone on a white background",
+      "vqa": "triangle"
+    },
+    {
+      "word": "castle",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "a man ' s face with a beard and mustache",
+      "vqa": "pair of scissors"
+    },
+    {
+      "word": "cat",
+      "caption": "a black and white cat on a white background",
+      "drawing_caption": "a cat on a white background",
+      "vqa": "cat"
+    },
+    {
+      "word": "ceiling fan",
+      "caption": "a flower in black and white",
+      "drawing_caption": "a flower on a white background",
+      "vqa": "flower"
+    },
+    {
+      "word": "cello",
+      "caption": "an acoustic guitar with the words,",
+      "drawing_caption": "an acoustic guitar with the words,",
+      "vqa": "guitar"
+    },
+    {
+      "word": "cell phone",
+      "caption": "an apple on a white background",
+      "drawing_caption": "an apple on a white background",
+      "vqa": "fridge"
+    },
+    {
+      "word": "chair",
+      "caption": "a chair with a seat on it",
+      "drawing_caption": "a chair with a seat on it",
+      "vqa": "chair"
+    },
+    {
+      "word": "chandelier",
+      "caption": "a hand with a thumb on it",
+      "drawing_caption": "a hand with a thumb on it",
+      "vqa": "hook"
+    },
+    {
+      "word": "church",
+      "caption": "a church with a cross on it",
+      "drawing_caption": "a church with a cross on top",
+      "vqa": "church"
+    },
+    {
+      "word": "circle",
+      "caption": "a circle with a black and white background",
+      "drawing_caption": "a circle in black and white",
+      "vqa": "apple"
+    },
+    {
+      "word": "clarinet",
+      "caption": "a pencil with a pen on it",
+      "drawing_caption": "a knife on a white background",
+      "vqa": "knife"
+    },
+    {
+      "word": "clock",
+      "caption": "a rock with a face drawn on it",
+      "drawing_caption": "a rock with a face drawn on it",
+      "vqa": "toast"
+    },
+    {
+      "word": "cloud",
+      "caption": "a black and white drawing of a face",
+      "drawing_caption": "a man ' s face in black and white",
+      "vqa": "cat"
+    },
+    {
+      "word": "coffee cup",
+      "caption": "a coffee cup with a handle",
+      "drawing_caption": "a coffee cup with a handle",
+      "vqa": "coffee cup"
+    },
+    {
+      "word": "compass",
+      "caption": "the sun with a black outline",
+      "drawing_caption": "a sun with a black outline",
+      "vqa": "sun"
+    },
+    {
+      "word": "computer",
+      "caption": "a hat on a white background",
+      "drawing_caption": "a hat on a white background",
+      "vqa": "toilet"
+    },
+    {
+      "word": "cookie",
+      "caption": "a smiley face with the word ' smiley ' in black and white",
+      "drawing_caption": "a face in black and white",
+      "vqa": "face"
+    },
+    {
+      "word": "cooler",
+      "caption": "a black and white outline of a box",
+      "drawing_caption": "the shape of a square shape",
+      "vqa": "toaster"
+    },
+    {
+      "word": "couch",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "a piece of paper on a white background",
+      "vqa": "toaster"
+    },
+    {
+      "word": "cow",
+      "caption": "a black and white dog with a long tail",
+      "drawing_caption": "a dog on a white background",
+      "vqa": "car"
+    },
+    {
+      "word": "crab",
+      "caption": "a spider on a white background",
+      "drawing_caption": "a spider on a white background",
+      "vqa": "sunflower"
+    },
+    {
+      "word": "crayon",
+      "caption": "a pencil with a eraser on it",
+      "drawing_caption": "a pencil on a white background",
+      "vqa": "surfboard"
+    },
+    {
+      "word": "crocodile",
+      "caption": "a black and white drawing of a fish",
+      "drawing_caption": "a fish with a long tail",
+      "vqa": "street sign"
+    },
+    {
+      "word": "crown",
+      "caption": "a crown on a white background",
+      "drawing_caption": "a crown on a white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "cruise ship",
+      "caption": "a boat on a white background",
+      "drawing_caption": "a boat on a white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "cup",
+      "caption": "a glass with a liquid inside",
+      "drawing_caption": "a glass with a black outline on it",
+      "vqa": "coffee cup"
+    },
+    {
+      "word": "diamond",
+      "caption": "a diamond on a white background",
+      "drawing_caption": "a diamond on a white background",
+      "vqa": "kite"
+    },
+    {
+      "word": "dishwasher",
+      "caption": "a bag with a face drawn on it",
+      "drawing_caption": "a bag with a face on it",
+      "vqa": "dishwasher"
+    },
+    {
+      "word": "diving board",
+      "caption": "a black and white line drawing of a face",
+      "drawing_caption": "a face with a long nose",
+      "vqa": "street light"
+    },
+    {
+      "word": "dog",
+      "caption": "a dog with a long tail",
+      "drawing_caption": "a dog on a white background",
+      "vqa": "bird"
+    },
+    {
+      "word": "dolphin",
+      "caption": "a whale on a white background",
+      "drawing_caption": "a whale on a white background",
+      "vqa": "whale"
+    },
+    {
+      "word": "donut",
+      "caption": "a black and white drawing of a face",
+      "drawing_caption": "a hand with a finger on it",
+      "vqa": "computer mouse"
+    },
+    {
+      "word": "door",
+      "caption": "a black and white outline of a map",
+      "drawing_caption": "the shape of a square shape",
+      "vqa": "fridge"
+    },
+    {
+      "word": "dragon",
+      "caption": "an airplane flying in the sky",
+      "drawing_caption": "a bird flying in the sky",
+      "vqa": "airplane"
+    },
+    {
+      "word": "dresser",
+      "caption": "a chest with a black and white outline",
+      "drawing_caption": "a chest with a black and white outline",
+      "vqa": "dresser"
+    },
+    {
+      "word": "drill",
+      "caption": "a square and a recal",
+      "drawing_caption": "a square with a recal and a recal",
+      "vqa": "black and white"
+    },
+    {
+      "word": "drums",
+      "caption": "a drum on a white background",
+      "drawing_caption": "a drum on a white background",
+      "vqa": "container"
+    },
+    {
+      "word": "duck",
+      "caption": "a duck with a black outline on a white background",
+      "drawing_caption": "a duck in black and white",
+      "vqa": "duck"
+    },
+    {
+      "word": "dumbbell",
+      "caption": "a wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren",
+      "drawing_caption": "a wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren wren",
+      "vqa": "pipe"
+    },
+    {
+      "word": "ear",
+      "caption": "a person ' s head with a black and white outline",
+      "drawing_caption": "a man ' s face with a black outline",
+      "vqa": "stop sign"
+    },
+    {
+      "word": "elbow",
+      "caption": "a black and white image of an apple",
+      "drawing_caption": "a cup with a handle on it",
+      "vqa": "toilet"
+    },
+    {
+      "word": "elephant",
+      "caption": "a horse running across a field",
+      "drawing_caption": "a horse running across a field",
+      "vqa": "fish"
+    },
+    {
+      "word": "envelope",
+      "caption": "a black and white image of an envelope",
+      "drawing_caption": "a face with a black and white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "eraser",
+      "caption": "a black and white outline of a map",
+      "drawing_caption": "a map of the united states",
+      "vqa": "carrot"
+    },
+    {
+      "word": "eye",
+      "caption": "a black and white image of a fish",
+      "drawing_caption": "an eye with a circle around it",
+      "vqa": "mouse"
+    },
+    {
+      "word": "eyeglasses",
+      "caption": "a pair of glasses on a white background",
+      "drawing_caption": "a pair of glasses on a white background",
+      "vqa": "glasses"
+    },
+    {
+      "word": "face",
+      "caption": "a black and white drawing of a dog",
+      "drawing_caption": "a dog on a white background",
+      "vqa": "face"
+    },
+    {
+      "word": "fan",
+      "caption": "a person holding a knife in their hand",
+      "drawing_caption": "a hand reaching up to a person ' s head",
+      "vqa": "person"
+    },
+    {
+      "word": "feather",
+      "caption": "a chinese calligraphy calligraphy calligraphy calligraphy calligraphy calligraphy calligraphy calligraphy",
+      "drawing_caption": "a woman ' s face in black and white",
+      "vqa": "street sign"
+    },
+    {
+      "word": "fence",
+      "caption": "a black and white line drawing of a letter p",
+      "drawing_caption": "a man ' s head with a beard and mustache",
+      "vqa": "street sign"
+    },
+    {
+      "word": "finger",
+      "caption": "a glass with a liquid inside",
+      "drawing_caption": "a glass with a liquid inside",
+      "vqa": "parking meter"
+    },
+    {
+      "word": "fire hydrant",
+      "caption": "the number 1 on a white background",
+      "drawing_caption": "the number 1 on a white background",
+      "vqa": "cross"
+    },
+    {
+      "word": "fireplace",
+      "caption": "a hand on a white background",
+      "drawing_caption": "a hand on a piece of paper",
+      "vqa": "hand"
+    },
+    {
+      "word": "firetruck",
+      "caption": "a pair of sunglasses and a pair of sunglasses",
+      "drawing_caption": "a pair of sunglasses and a pair of sunglasses",
+      "vqa": "train"
+    },
+    {
+      "word": "fish",
+      "caption": "a fish on a white background",
+      "drawing_caption": "a leaf on a white background",
+      "vqa": "fish"
+    },
+    {
+      "word": "flamingo",
+      "caption": "a bird with a long beak",
+      "drawing_caption": "a bird on a white background",
+      "vqa": "bird"
+    },
+    {
+      "word": "flashlight",
+      "caption": "a bow on a white background",
+      "drawing_caption": "a bow on a white background",
+      "vqa": "lollipop"
+    },
+    {
+      "word": "flip flops",
+      "caption": "a pair of scissors and a pair of scissors",
+      "drawing_caption": "two faces, one with a nose and the other with a nose",
+      "vqa": "face"
+    },
+    {
+      "word": "floor lamp",
+      "caption": "a lamp on a white background",
+      "drawing_caption": "a lamp on a white background",
+      "vqa": "lamp"
+    },
+    {
+      "word": "flower",
+      "caption": "a flower on a white background",
+      "drawing_caption": "a flower on a white background",
+      "vqa": "flower"
+    },
+    {
+      "word": "flying saucer",
+      "caption": "a black and white drawing of a face",
+      "drawing_caption": "a man ' s face with his eyes closed",
+      "vqa": "surfboard"
+    },
+    {
+      "word": "foot",
+      "caption": "a hand with a finger on it",
+      "drawing_caption": "a man ' s legs with a black and white outline",
+      "vqa": "toothbrush"
+    },
+    {
+      "word": "fork",
+      "caption": "the chinese character ' s name",
+      "drawing_caption": "a man ' s face with the letter t in the middle",
+      "vqa": "wind chime"
+    },
+    {
+      "word": "frog",
+      "caption": "a woman ' s head with a bow",
+      "drawing_caption": "a woman ' s head with a bow",
+      "vqa": "flower"
+    },
+    {
+      "word": "frying pan",
+      "caption": "a spoon with a spoon in it",
+      "drawing_caption": "a circle with a circle in the middle",
+      "vqa": "scissors"
+    },
+    {
+      "word": "garden",
+      "caption": "a black and white image of a man with a gun",
+      "drawing_caption": "a tree with a bird on it",
+      "vqa": "flower"
+    },
+    {
+      "word": "garden hose",
+      "caption": "a black and white drawing of a face",
+      "drawing_caption": "a cat ' s head with a black outline",
+      "vqa": "street light"
+    },
+    {
+      "word": "giraffe",
+      "caption": "a ll with a white background",
+      "drawing_caption": "a llo llo llo llo llo llo llo llo ll",
+      "vqa": "horse"
+    },
+    {
+      "word": "goatee",
+      "caption": "an egg with a smile on it ' s face",
+      "drawing_caption": "an egg with a smile on it ' s face",
+      "vqa": "smiley face"
+    },
+    {
+      "word": "golf club",
+      "caption": "a hand drawn in black and white",
+      "drawing_caption": "a hand on a white background",
+      "vqa": "banana peel"
+    },
+    {
+      "word": "grapes",
+      "caption": "a bunch of grapes on a white background",
+      "drawing_caption": "a bunch of grapes on a white background",
+      "vqa": "grapes"
+    },
+    {
+      "word": "grass",
+      "caption": "a black and white line drawing",
+      "drawing_caption": "a bird on a white background",
+      "vqa": "tree branch"
+    },
+    {
+      "word": "guitar",
+      "caption": "a guitar with a black and white background",
+      "drawing_caption": "a guitar on a white background",
+      "vqa": "guitar"
+    },
+    {
+      "word": "hamburger",
+      "caption": "the letter e in black and white",
+      "drawing_caption": "the letter e in black and white",
+      "vqa": "boat"
+    },
+    {
+      "word": "hammer",
+      "caption": "a hammer and a hammer on a white background",
+      "drawing_caption": "a hammer and a hammer on a white background",
+      "vqa": "parking meter"
+    },
+    {
+      "word": "hand",
+      "caption": "two hands, one with one with one with the other with one with the other with the",
+      "drawing_caption": "two hands, one holding the other",
+      "vqa": "hand"
+    },
+    {
+      "word": "harp",
+      "caption": "a black and white drawing of a man ' s leg",
+      "drawing_caption": "a man ' s leg and foot",
+      "vqa": "baseball bat"
+    },
+    {
+      "word": "hat",
+      "caption": "a hat on a white background",
+      "drawing_caption": "a hat on a white background",
+      "vqa": "toaster"
+    },
+    {
+      "word": "headphones",
+      "caption": "a person with headphones on",
+      "drawing_caption": "a person with headphones on",
+      "vqa": "elephant"
+    },
+    {
+      "word": "hedgehog",
+      "caption": "a black and white drawing of a shark",
+      "drawing_caption": "a shark in black and white",
+      "vqa": "fish"
+    },
+    {
+      "word": "helicopter",
+      "caption": "a helicopter with a propeller on it",
+      "drawing_caption": "a helicopter on a white background",
+      "vqa": "scissors"
+    },
+    {
+      "word": "helmet",
+      "caption": "a woman ' s face with a black and white background",
+      "drawing_caption": "a woman ' s face in black and white",
+      "vqa": "bird"
+    },
+    {
+      "word": "hexagon",
+      "caption": "a black and white outline of a face",
+      "drawing_caption": "a man ' s face with a black outline",
+      "vqa": "stop sign"
+    },
+    {
+      "word": "hockey puck",
+      "caption": "a rose with the letter l on it",
+      "drawing_caption": "a rose on a white background",
+      "vqa": "flower"
+    },
+    {
+      "word": "hockey stick",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "the letter l in black and white",
+      "vqa": "pole"
+    },
+    {
+      "word": "horse",
+      "caption": "a dog with a long tail",
+      "drawing_caption": "a dog on a white background",
+      "vqa": "dog"
+    },
+    {
+      "word": "hospital",
+      "caption": "a cross on a white background",
+      "drawing_caption": "a cross on a white background",
+      "vqa": "cross"
+    },
+    {
+      "word": "hot air balloon",
+      "caption": "a man ' s face with a beard",
+      "drawing_caption": "a man ' s head with a beard",
+      "vqa": "chair"
+    },
+    {
+      "word": "hot dog",
+      "caption": "a banana on a white background",
+      "drawing_caption": "a banana on a white background",
+      "vqa": "hot dog"
+    },
+    {
+      "word": "hot tub",
+      "caption": "a hat on a white background",
+      "drawing_caption": "a hat on a white background",
+      "vqa": "toaster"
+    },
+    {
+      "word": "hourglass",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "the letter x on a white background",
+      "vqa": "lamp post"
+    },
+    {
+      "word": "house",
+      "caption": "a black and white drawing of a house",
+      "drawing_caption": "a house with a triangular shape",
+      "vqa": "toaster"
+    },
+    {
+      "word": "house plant",
+      "caption": "the number 1 on a white background",
+      "drawing_caption": "the number 1 on a white background",
+      "vqa": "pencil holder"
+    },
+    {
+      "word": "hurricane",
+      "caption": "a black and white drawing of a tornado",
+      "drawing_caption": "a tornado with a black and white outline",
+      "vqa": "spiral"
+    },
+    {
+      "word": "ice cream",
+      "caption": "a man in a suit and tie",
+      "drawing_caption": "a man in a suit and tie",
+      "vqa": "ice cream cone"
+    },
+    {
+      "word": "jacket",
+      "caption": "a t - shirt with a long sleeve",
+      "drawing_caption": "a t - shirt on a white background",
+      "vqa": "shirt"
+    },
+    {
+      "word": "jail",
+      "caption": "a piece of bread on a white background",
+      "drawing_caption": "a piece of bread on a white background",
+      "vqa": "toaster"
+    },
+    {
+      "word": "kangaroo",
+      "caption": "a man ' s face, with the words ' i ' m ' and ' m '",
+      "drawing_caption": "a man ' s face with a black and white outline",
+      "vqa": "tree"
+    },
+    {
+      "word": "key",
+      "caption": "a key on a white background",
+      "drawing_caption": "a key on a white background",
+      "vqa": "gun"
+    },
+    {
+      "word": "keyboard",
+      "caption": "a black and white line drawing",
+      "drawing_caption": "a square shape with a square shape in the middle",
+      "vqa": "street sign"
+    },
+    {
+      "word": "knee",
+      "caption": "a person sitting on the ground",
+      "drawing_caption": "a man sitting on the ground",
+      "vqa": "fire hydrant"
+    },
+    {
+      "word": "knife",
+      "caption": "a knife on a white background",
+      "drawing_caption": "a knife on a white background",
+      "vqa": "scissors"
+    },
+    {
+      "word": "ladder",
+      "caption": "a ladder on a white background",
+      "drawing_caption": "a ladder on a white background",
+      "vqa": "chair"
+    },
+    {
+      "word": "lantern",
+      "caption": "a hand with a finger on it",
+      "drawing_caption": "a hand with a finger on it",
+      "vqa": "toaster"
+    },
+    {
+      "word": "laptop",
+      "caption": "a laptop with a white background",
+      "drawing_caption": "a laptop with a blank screen",
+      "vqa": "laptop"
+    },
+    {
+      "word": "leaf",
+      "caption": "a leaf with a black outline on a white background",
+      "drawing_caption": "a leaf on a white background",
+      "vqa": "leaf"
+    },
+    {
+      "word": "leg",
+      "caption": "a cross on a white background",
+      "drawing_caption": "a cross on a white background",
+      "vqa": "pole"
+    },
+    {
+      "word": "light bulb",
+      "caption": "a light bulb on a white background",
+      "drawing_caption": "a light bulb on a white background",
+      "vqa": "light bulb"
+    },
+    {
+      "word": "lighter",
+      "caption": "a hand holding a bottle of water",
+      "drawing_caption": "a hand holding a bottle of water",
+      "vqa": "lava lamp"
+    },
+    {
+      "word": "lighthouse",
+      "caption": "a cat ' s head with a bow",
+      "drawing_caption": "a cat ' s head, with the eyes closed",
+      "vqa": "cat"
+    },
+    {
+      "word": "lightning",
+      "caption": "a black and white drawing of a man",
+      "drawing_caption": "a man ' s face with the word ' f ' in the middle",
+      "vqa": "fire hydrant"
+    },
+    {
+      "word": "line",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "a line that is drawn in the shape of a line",
+      "vqa": "pole"
+    },
+    {
+      "word": "lion",
+      "caption": "a black and white drawing of a flower",
+      "drawing_caption": "a shoe with a shoelacet on the sole",
+      "vqa": "hot dog"
+    },
+    {
+      "word": "lipstick",
+      "caption": "a black and white line drawing of a bottle",
+      "drawing_caption": "a bottle with a liquid in it",
+      "vqa": "toaster"
+    },
+    {
+      "word": "lobster",
+      "caption": "a black and white drawing of a flower",
+      "drawing_caption": "two birds in the shape of a heart",
+      "vqa": "flower"
+    },
+    {
+      "word": "lollipop",
+      "caption": "a flower on a white background",
+      "drawing_caption": "a flower on a white background",
+      "vqa": "stop sign"
+    },
+    {
+      "word": "mailbox",
+      "caption": "the letter t in black and white",
+      "drawing_caption": "the letter t in black and white",
+      "vqa": "cross"
+    },
+    {
+      "word": "map",
+      "caption": "a map with a black and white outline",
+      "drawing_caption": "a map with a black outline on a white background",
+      "vqa": "road"
+    },
+    {
+      "word": "marker",
+      "caption": "a bone bone bone bone bone bone bone bone bone bone bone bone bone bone bone bone bone",
+      "drawing_caption": "a bone bone bone bone bone bone bone bone bone bone bone bone bone bone bone bone bone",
+      "vqa": "pipe"
+    },
+    {
+      "word": "matches",
+      "caption": "a black and white drawing of a stick",
+      "drawing_caption": "a fork with a long handle",
+      "vqa": "parking meter"
+    },
+    {
+      "word": "megaphone",
+      "caption": "a dog with a long tail",
+      "drawing_caption": "a dog with a long tail",
+      "vqa": "pipe"
+    },
+    {
+      "word": "mermaid",
+      "caption": "a horse that is drawn in the shape of a horse",
+      "drawing_caption": "a horse in black and white",
+      "vqa": "jellyfish"
+    },
+    {
+      "word": "microphone",
+      "caption": "a pencil with a pencil in it",
+      "drawing_caption": "a pencil with a pencil in it",
+      "vqa": "toothbrush"
+    },
+    {
+      "word": "microwave",
+      "caption": "a black and white image of a box",
+      "drawing_caption": "a box with the letter d on it",
+      "vqa": "square"
+    },
+    {
+      "word": "monkey",
+      "caption": "a teddy bear in black and white",
+      "drawing_caption": "a teddy bear in black and white",
+      "vqa": "teddy bear"
+    },
+    {
+      "word": "moon",
+      "caption": "an apple with the letter o on it",
+      "drawing_caption": "a lemon on a white background",
+      "vqa": "apple"
+    },
+    {
+      "word": "mosquito",
+      "caption": "a windmill with a black and white outline",
+      "drawing_caption": "a bird on a white background",
+      "vqa": "flower"
+    },
+    {
+      "word": "motorbike",
+      "caption": "a pair of glasses on a white background",
+      "drawing_caption": "a pair of glasses on a white background",
+      "vqa": "glasses"
+    },
+    {
+      "word": "mountain",
+      "caption": "a mountain with a line drawing on it",
+      "drawing_caption": "a mountain with a line of mountains in the background",
+      "vqa": "mountain"
+    },
+    {
+      "word": "mouse",
+      "caption": "a piece of bread on a white background",
+      "drawing_caption": "a hand holding a piece of bread",
+      "vqa": "apple"
+    },
+    {
+      "word": "moustache",
+      "caption": "a black and white cat ' s face",
+      "drawing_caption": "a face with a mustache on it",
+      "vqa": "wave"
+    },
+    {
+      "word": "mouth",
+      "caption": "a hat on a white background",
+      "drawing_caption": "a hat on a white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "mug",
+      "caption": "a cup with a handle on it",
+      "drawing_caption": "a coffee cup on a white background",
+      "vqa": "mug"
+    },
+    {
+      "word": "mushroom",
+      "caption": "a mountain with a man on top of it",
+      "drawing_caption": "a mountain with a man on it",
+      "vqa": "baseball player with bat"
+    },
+    {
+      "word": "nail",
+      "caption": "a pair of shoes and a pair of shoes",
+      "drawing_caption": "a pair of shoes and a pair of shoes",
+      "vqa": "parking meter"
+    },
+    {
+      "word": "necklace",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "a circle with the letter c on it",
+      "vqa": "fire hydrant"
+    },
+    {
+      "word": "nose",
+      "caption": "a black and white drawing of a dog",
+      "drawing_caption": "a dog ' s head with a black outline",
+      "vqa": "dog"
+    },
+    {
+      "word": "ocean",
+      "caption": "a bird flying in the sky",
+      "drawing_caption": "a bird flying in the sky",
+      "vqa": "wire"
+    },
+    {
+      "word": "octagon",
+      "caption": "a hexagon, a hexagon, a hexagon, and a he",
+      "drawing_caption": "a pentagon with a black outline",
+      "vqa": "octagon"
+    },
+    {
+      "word": "octopus",
+      "caption": "a black and white drawing of a spider",
+      "drawing_caption": "a spider on a white background",
+      "vqa": "running man"
+    },
+    {
+      "word": "onion",
+      "caption": "a tree trunk with a tree trunk in the middle",
+      "drawing_caption": "a tree trunk, with a line drawing of a tree trunk",
+      "vqa": "spiral"
+    },
+    {
+      "word": "oven",
+      "caption": "a broken window with a broken glass",
+      "drawing_caption": "a broken window with a broken glass",
+      "vqa": "kite"
+    },
+    {
+      "word": "owl",
+      "caption": "an owl ' s head, with the words, the owl ' s head, and the",
+      "drawing_caption": "an owl ' s head, with a black and white background",
+      "vqa": "cat"
+    },
+    {
+      "word": "paintbrush",
+      "caption": "a black and white image of a knife",
+      "drawing_caption": "a knife on a white background",
+      "vqa": "surfboard"
+    },
+    {
+      "word": "paint can",
+      "caption": "a black and white drawing of a woman ' s dress",
+      "drawing_caption": "a woman ' s torso, with a black and white line drawing of a woman ' s torso",
+      "vqa": "toaster"
+    },
+    {
+      "word": "palm tree",
+      "caption": "a palm tree on a white background",
+      "drawing_caption": "a palm tree on a white background",
+      "vqa": "palm tree"
+    },
+    {
+      "word": "panda",
+      "caption": "a panda face with a black and white background",
+      "drawing_caption": "a bear with a heart on it ' s chest",
+      "vqa": "bear"
+    },
+    {
+      "word": "pants",
+      "caption": "a black and white drawing of a man ' s face",
+      "drawing_caption": "a man ' s face with a black and white outline",
+      "vqa": "elephant"
+    },
+    {
+      "word": "paper clip",
+      "caption": "a black and white photo of an airplane",
+      "drawing_caption": "a bird with a long tail",
+      "vqa": "airplane"
+    },
+    {
+      "word": "parachute",
+      "caption": "a diamond on a white background",
+      "drawing_caption": "a diamond on a white background",
+      "vqa": "umbrella"
+    },
+    {
+      "word": "parrot",
+      "caption": "a bird with the letter l on it ' s back",
+      "drawing_caption": "a bird on a white background",
+      "vqa": "bird"
+    },
+    {
+      "word": "passport",
+      "caption": "a black and white drawing of a cat",
+      "drawing_caption": "a cat with a letter d on it",
+      "vqa": "dog"
+    },
+    {
+      "word": "peanut",
+      "caption": "a black and white silhouette of a guitar",
+      "drawing_caption": "a guitar with a black and white background",
+      "vqa": "mushroom"
+    },
+    {
+      "word": "pear",
+      "caption": "a lemon on a white background",
+      "drawing_caption": "a lemon on a white background",
+      "vqa": "sandwich"
+    },
+    {
+      "word": "peas",
+      "caption": "a dog ' s paws",
+      "drawing_caption": "a dog ' s paws",
+      "vqa": "octagon"
+    },
+    {
+      "word": "pencil",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "a man ' s face with a beard and mustache",
+      "vqa": "umbrella"
+    },
+    {
+      "word": "penguin",
+      "caption": "a penguin with a hat on it ' s head",
+      "drawing_caption": "a penguin with a hat on it ' s head",
+      "vqa": "penguin"
+    },
+    {
+      "word": "piano",
+      "caption": "a black and white drawing of a hand",
+      "drawing_caption": "a hand holding a piece of paper",
+      "vqa": "toaster"
+    },
+    {
+      "word": "pickup truck",
+      "caption": "a car on a white background",
+      "drawing_caption": "a car on a white background",
+      "vqa": "car"
+    },
+    {
+      "word": "picture frame",
+      "caption": "a black and white drawing of a book",
+      "drawing_caption": "the letter d in black and white",
+      "vqa": "toaster"
+    },
+    {
+      "word": "pig",
+      "caption": "a pig on a white background",
+      "drawing_caption": "a pig on a white background",
+      "vqa": "pig"
+    },
+    {
+      "word": "pillow",
+      "caption": "a bag with a cross on it",
+      "drawing_caption": "a pillow with a cross on it",
+      "vqa": "toaster"
+    },
+    {
+      "word": "pineapple",
+      "caption": "a black and white logo with the words ' ' ', ' ', ', ', ', ', ', ', ', '",
+      "drawing_caption": "a man ' s face with a long beard",
+      "vqa": "scissors"
+    },
+    {
+      "word": "pizza",
+      "caption": "an orange with a slice cut in half",
+      "drawing_caption": "an orange with a slice cut in half",
+      "vqa": "circle"
+    },
+    {
+      "word": "pliers",
+      "caption": "a pair of scissors on a white background",
+      "drawing_caption": "a pair of scissors on a white background",
+      "vqa": "scissors"
+    },
+    {
+      "word": "police car",
+      "caption": "a pair of glasses on a white background",
+      "drawing_caption": "a pair of glasses on a white background",
+      "vqa": "car"
+    },
+    {
+      "word": "pond",
+      "caption": "a black and white line drawing of a fish",
+      "drawing_caption": "an oval shape on a white background",
+      "vqa": "surfboard"
+    },
+    {
+      "word": "pool",
+      "caption": "a black and white drawing of a fish",
+      "drawing_caption": "an oval shape with a black outline on it",
+      "vqa": "baseball field"
+    },
+    {
+      "word": "popsicle",
+      "caption": "a hand holding a sign with the word ' i love you '",
+      "drawing_caption": "an ice cream on a sticker",
+      "vqa": "sign"
+    },
+    {
+      "word": "postcard",
+      "caption": "a map with the outline of the state",
+      "drawing_caption": "a map of the united states",
+      "vqa": "toaster"
+    },
+    {
+      "word": "potato",
+      "caption": "a black and white drawing of a diamond",
+      "drawing_caption": "a diamond in black and white",
+      "vqa": "toaster"
+    },
+    {
+      "word": "power outlet",
+      "caption": "a pair of glasses on a white background",
+      "drawing_caption": "a pair of glasses on a white background",
+      "vqa": "glasses"
+    },
+    {
+      "word": "purse",
+      "caption": "a bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean",
+      "drawing_caption": "a bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean bean",
+      "vqa": "toaster"
+    },
+    {
+      "word": "rabbit",
+      "caption": "a black and white rabbit head",
+      "drawing_caption": "a rabbit ' s head on a white background",
+      "vqa": "bunny"
+    },
+    {
+      "word": "raccoon",
+      "caption": "a cat with glasses on it ' s face",
+      "drawing_caption": "a cat with glasses on it ' s face",
+      "vqa": "cat"
+    },
+    {
+      "word": "radio",
+      "caption": "a person with a hat and glasses",
+      "drawing_caption": "a person with a hat and glasses",
+      "vqa": "heart"
+    },
+    {
+      "word": "rain",
+      "caption": "a cloud with rain coming from it",
+      "drawing_caption": "a cloud with rain coming from it",
+      "vqa": "rain"
+    },
+    {
+      "word": "rainbow",
+      "caption": "a black and white image of a curved line",
+      "drawing_caption": "a curved line on a white background",
+      "vqa": "flag"
+    },
+    {
+      "word": "rake",
+      "caption": "a triangle with a line going through it",
+      "drawing_caption": "a triangle with a line going through it",
+      "vqa": "pole"
+    },
+    {
+      "word": "remote control",
+      "caption": "a tube with a face drawn on it",
+      "drawing_caption": "a face on a white background",
+      "vqa": "light switch"
+    },
+    {
+      "word": "rhinoceros",
+      "caption": "a black and white drawing of a bird",
+      "drawing_caption": "a bird on a white background",
+      "vqa": "bird"
+    },
+    {
+      "word": "rifle",
+      "caption": "a black and white drawing of a gun",
+      "drawing_caption": "a hand pointing at the viewer",
+      "vqa": "pipe"
+    },
+    {
+      "word": "river",
+      "caption": "a swimming pool with a line of water",
+      "drawing_caption": "a wave on a white background",
+      "vqa": "wave"
+    },
+    {
+      "word": "roller coaster",
+      "caption": "a mountain with a line drawing on it",
+      "drawing_caption": "a mountain with a line of mountains in the background",
+      "vqa": "snake"
+    },
+    {
+      "word": "rollerskates",
+      "caption": "a black and white drawing of a man ' s face",
+      "drawing_caption": "a man ' s face with the word ' i love you ' in the middle",
+      "vqa": "skateboard"
+    },
+    {
+      "word": "sailboat",
+      "caption": "a boat with a sail on it",
+      "drawing_caption": "a boat on a white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "sandwich",
+      "caption": "a black and white line drawing of a man ' s face",
+      "drawing_caption": "a man with a knife in his hand",
+      "vqa": "bench"
+    },
+    {
+      "word": "saw",
+      "caption": "a black and white drawing of a heart",
+      "drawing_caption": "the word love in black and white",
+      "vqa": "street sign"
+    },
+    {
+      "word": "saxophone",
+      "caption": "a black and white drawing of a heart",
+      "drawing_caption": "a heart on a white background",
+      "vqa": "heart"
+    },
+    {
+      "word": "school bus",
+      "caption": "a black and white drawing of a dog",
+      "drawing_caption": "a dog on a white background",
+      "vqa": "train"
+    },
+    {
+      "word": "scissors",
+      "caption": "a pair of scissors and a pair of scissors",
+      "drawing_caption": "a pair of scissors on a white background",
+      "vqa": "skis"
+    },
+    {
+      "word": "scorpion",
+      "caption": "a crocodile with its mouth open",
+      "drawing_caption": "a crocodile in black and white",
+      "vqa": "snake"
+    },
+    {
+      "word": "screwdriver",
+      "caption": "a black and white drawing of a man ' s face",
+      "drawing_caption": "a man ' s face with a long nose",
+      "vqa": "lollipop"
+    },
+    {
+      "word": "sea turtle",
+      "caption": "a black and white drawing of a dog",
+      "drawing_caption": "a dog on a white background",
+      "vqa": "toaster"
+    },
+    {
+      "word": "see saw",
+      "caption": "a black and white line drawing of a tree",
+      "drawing_caption": "a tree with a line going through it",
+      "vqa": "tree branch"
+    },
+    {
+      "word": "shark",
+      "caption": "a shark with a long tail",
+      "drawing_caption": "a shark on a white background",
+      "vqa": "fish"
+    },
+    {
+      "word": "sheep",
+      "caption": "a sheep with a black outline",
+      "drawing_caption": "a sheep on a white background",
+      "vqa": "sheep"
+    },
+    {
+      "word": "shoe",
+      "caption": "a black and white drawing of a shoe",
+      "drawing_caption": "a hand with a finger on it",
+      "vqa": "pipe"
+    },
+    {
+      "word": "shorts",
+      "caption": "a black and white outline of a pair of shorts",
+      "drawing_caption": "a pair of shorts on a white background",
+      "vqa": "shorts"
+    },
+    {
+      "word": "shovel",
+      "caption": "a shovel and a shovel on a white background",
+      "drawing_caption": "a shovel on a white background",
+      "vqa": "broom"
+    },
+    {
+      "word": "sink",
+      "caption": "a bell bell bell bell bell bell bell bell bell bell bell bell bell bell bell bell bell",
+      "drawing_caption": "a bell bell bell bell bell bell bell bell bell bell bell bell bell bell bell bell bell",
+      "vqa": "coffee cup"
+    },
+    {
+      "word": "skateboard",
+      "caption": "a black and white line drawing of a face",
+      "drawing_caption": "a face with a long nose",
+      "vqa": "airplane"
+    },
+    {
+      "word": "skull",
+      "caption": "a skull with a black and white background",
+      "drawing_caption": "a skull with a face drawn in black and white",
+      "vqa": "skull"
+    },
+    {
+      "word": "skyscraper",
+      "caption": "a ghost on a white background",
+      "drawing_caption": "a ghost on a white background",
+      "vqa": "refrigerator"
+    },
+    {
+      "word": "sleeping bag",
+      "caption": "a fish on a white background",
+      "drawing_caption": "a fish on a white background",
+      "vqa": "surfboard"
+    },
+    {
+      "word": "smiley face",
+      "caption": "a smiley face with a black and white background",
+      "drawing_caption": "a smiley face with a smile",
+      "vqa": "smiley face"
+    },
+    {
+      "word": "snail",
+      "caption": "a snail ' s shell, with the shell in the middle of the shell",
+      "drawing_caption": "a snail on a white background",
+      "vqa": "snake"
+    },
+    {
+      "word": "snake",
+      "caption": "a black and white line drawing of a mountain",
+      "drawing_caption": "a mountain with a line in the middle",
+      "vqa": "horse"
+    },
+    {
+      "word": "snorkel",
+      "caption": "a dog ' s head with a bone bone",
+      "drawing_caption": "a dog ' s head with a bone bone",
+      "vqa": "game controller"
+    },
+    {
+      "word": "snowflake",
+      "caption": "the letter k in black and white",
+      "drawing_caption": "the letter k in black and white",
+      "vqa": "cross"
+    },
+    {
+      "word": "snowman",
+      "caption": "the letter b with the letter b in the middle",
+      "drawing_caption": "the letter b in black and white",
+      "vqa": "blob"
+    },
+    {
+      "word": "soccer ball",
+      "caption": "a piece of bread with a piece of bread in the middle",
+      "drawing_caption": "a piece of fruit with a piece of fruit in the middle",
+      "vqa": "donut"
+    },
+    {
+      "word": "sock",
+      "caption": "a pair of socks on a white background",
+      "drawing_caption": "a pair of socks on a white background",
+      "vqa": "boot"
+    },
+    {
+      "word": "speedboat",
+      "caption": "a boat on a white background",
+      "drawing_caption": "a boat on a white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "spider",
+      "caption": "a triangle with a black outline on it",
+      "drawing_caption": "a triangle with a black outline on a white background",
+      "vqa": "boat"
+    },
+    {
+      "word": "spoon",
+      "caption": "a key with a key on it",
+      "drawing_caption": "a key on a white background",
+      "vqa": "pipe"
+    },
+    {
+      "word": "spreadsheet",
+      "caption": "a chinese character with the word ' ' ' '",
+      "drawing_caption": "a chinese character in the style of a chinese character",
+      "vqa": "fence"
+    },
+    {
+      "word": "square",
+      "caption": "a glass of wine with a white background",
+      "drawing_caption": "a cup with a spoon and spoon",
+      "vqa": "toaster"
+    },
+    {
+      "word": "squiggle",
+      "caption": "a black and white line drawing of a mountain",
+      "drawing_caption": "a mountain with a line of mountains in the background",
+      "vqa": "mountain"
+    },
+    {
+      "word": "squirrel",
+      "caption": "a black and white drawing of a horse",
+      "drawing_caption": "a horse in the shape of a horse",
+      "vqa": "dog"
+    },
+    {
+      "word": "stairs",
+      "caption": "a line graph with a line going up to the top",
+      "drawing_caption": "a line graph with a line going up to the top",
+      "vqa": "mountain"
+    },
+    {
+      "word": "star",
+      "caption": "a black and white starfish",
+      "drawing_caption": "a star in black and white",
+      "vqa": "star"
+    },
+    {
+      "word": "steak",
+      "caption": "a black and white drawing of a hand",
+      "drawing_caption": "a hand holding a piece of paper",
+      "vqa": "hot dog"
+    },
+    {
+      "word": "stereo",
+      "caption": "a black and white drawing of a cat",
+      "drawing_caption": "a woman ' s face in black and white",
+      "vqa": "cat"
+    },
+    {
+      "word": "stethoscope",
+      "caption": "a heart with the word love in the middle",
+      "drawing_caption": "a heart with the word love in the middle",
+      "vqa": "heart"
+    },
+    {
+      "word": "stitches",
+      "caption": "a black and white image of the letter f",
+      "drawing_caption": "a tree with the letter f on it",
+      "vqa": "cross"
+    },
+    {
+      "word": "stop sign",
+      "caption": "a black and white drawing of a man ' s head",
+      "drawing_caption": "a man ' s head with a mustache",
+      "vqa": "hair dryer"
+    },
+    {
+      "word": "stove",
+      "caption": "a hand holding a piece of paper",
+      "drawing_caption": "a hand holding a piece of paper",
+      "vqa": "sign"
+    },
+    {
+      "word": "strawberry",
+      "caption": "a heart with an arrow in the middle",
+      "drawing_caption": "a heart on a white background",
+      "vqa": "heart"
+    },
+    {
+      "word": "streetlight",
+      "caption": "a man ' s face with a tie around his neck",
+      "drawing_caption": "a man ' s face with a tie around his neck",
+      "vqa": "cat"
+    },
+    {
+      "word": "string bean",
+      "caption": "a tooth with a tooth in the middle",
+      "drawing_caption": "a tooth with a tooth in the middle",
+      "vqa": "banana"
+    },
+    {
+      "word": "submarine",
+      "caption": "a fish that is drawn in the shape of a fish",
+      "drawing_caption": "a fish on a white background",
+      "vqa": "teapot"
+    },
+    {
+      "word": "suitcase",
+      "caption": "a piece of paper on a white background",
+      "drawing_caption": "a square shape with a square shape in the middle",
+      "vqa": "toaster"
+    },
+    {
+      "word": "sun",
+      "caption": "the symbol for the symbol of the symbol of the symbol of the symbol of the symbol of the symbol of the symbol of the",
+      "drawing_caption": "the symbol for the symbol for the symbol for the symbol for the symbol for the symbol for",
+      "vqa": "sun"
+    },
+    {
+      "word": "swan",
+      "caption": "a bird with a long neck and long legs",
+      "drawing_caption": "a bird on a white background",
+      "vqa": "swan"
+    },
+    {
+      "word": "sweater",
+      "caption": "a black and white drawing of a dog",
+      "drawing_caption": "a dog ' s head with a long nose",
+      "vqa": "toaster"
+    },
+    {
+      "word": "swing set",
+      "caption": "a chair with a seat on it",
+      "drawing_caption": "a chair with a seat on it",
+      "vqa": "swing set"
+    },
+    {
+      "word": "sword",
+      "caption": "a plane with the letter p on it",
+      "drawing_caption": "a sword on a white background",
+      "vqa": "airplane"
+    },
+    {
+      "word": "syringe",
+      "caption": "a knife on a white background",
+      "drawing_caption": "a knife on a white background",
+      "vqa": "surfboard"
+    },
+    {
+      "word": "table",
+      "caption": "a black and white drawing of a man ' s face",
+      "drawing_caption": "a man ' s face with a long nose",
+      "vqa": "rail"
+    },
+    {
+      "word": "teapot",
+      "caption": "a black and white drawing of a teapot",
+      "drawing_caption": "a teapot with a bird on top",
+      "vqa": "apple"
+    },
+    {
+      "word": "teddy-bear",
+      "caption": "a teddy bear on a white background",
+      "drawing_caption": "a teddy bear on a white background",
+      "vqa": "bear"
+    },
+    {
+      "word": "telephone",
+      "caption": "a dog with a hat on it ' s head",
+      "drawing_caption": "a dog with a hat on it ' s head",
+      "vqa": "toilet"
+    },
+    {
+      "word": "television",
+      "caption": "a tv with a white background",
+      "drawing_caption": "a tv set with a white background",
+      "vqa": "tv"
+    },
+    {
+      "word": "tennis racquet",
+      "caption": "a lacrosse ball and a lacrosse sticker",
+      "drawing_caption": "a lacrosse ball and a stick",
+      "vqa": "baseball bat"
+    },
+    {
+      "word": "tent",
+      "caption": "a triangle with a line going through it",
+      "drawing_caption": "a triangle with one side missing",
+      "vqa": "sailboat"
+    },
+    {
+      "word": "The Eiffel Tower",
+      "caption": "the letter a in black and white",
+      "drawing_caption": "the letter a in black and white",
+      "vqa": "cigarette butt"
+    },
+    {
+      "word": "The Great Wall of China",
+      "caption": "a black and white logo with the word twtt",
+      "drawing_caption": "the letter t in black and white",
+      "vqa": "fence"
+    },
+    {
+      "word": "The Mona Lisa",
+      "caption": "a woman with long hair and a black and white image of a woman with long hair and",
+      "drawing_caption": "a woman sitting on the ground",
+      "vqa": "woman"
+    },
+    {
+      "word": "tiger",
+      "caption": "a black and white drawing of a flower",
+      "drawing_caption": "a plant with leaves on it",
+      "vqa": "flower"
+    },
+    {
+      "word": "toaster",
+      "caption": "a bottle of liquid on a white background",
+      "drawing_caption": "a bottle of liquid on a white background",
+      "vqa": "toaster"
+    },
+    {
+      "word": "toe",
+      "caption": "a person ' s face with a black and white outline",
+      "drawing_caption": "a man ' s face with a beard and mustache",
+      "vqa": "mouse"
+    },
+    {
+      "word": "toilet",
+      "caption": "a chair with a seat on it",
+      "drawing_caption": "a chair with a seat on it",
+      "vqa": "toilet"
+    },
+    {
+      "word": "tooth",
+      "caption": "a tooth with a tooth in the middle",
+      "drawing_caption": "a tooth on a white background",
+      "vqa": "toothbrush"
+    },
+    {
+      "word": "toothbrush",
+      "caption": "a spat with a spat on it",
+      "drawing_caption": "a baseball bat on a white background",
+      "vqa": "toothbrush"
+    },
+    {
+      "word": "toothpaste",
+      "caption": "a pencil with a pencil in it",
+      "drawing_caption": "a pencil with a pencil in it",
+      "vqa": "bag"
+    },
+    {
+      "word": "tornado",
+      "caption": "a black and white drawing of a letter f",
+      "drawing_caption": "the letter f in black and white",
+      "vqa": "street sign"
+    },
+    {
+      "word": "tractor",
+      "caption": "a black and white outline of a shoe",
+      "drawing_caption": "a pair of shoes on a white background",
+      "vqa": "skateboard"
+    },
+    {
+      "word": "traffic light",
+      "caption": "a black and white image of a black and white image of a black and white image of a black and white image of a",
+      "drawing_caption": "a hand with a finger on it",
+      "vqa": "traffic light"
+    },
+    {
+      "word": "train",
+      "caption": "a man on a skateboard",
+      "drawing_caption": "a man on a skateboard",
+      "vqa": "train"
+    },
+    {
+      "word": "tree",
+      "caption": "a cloud with a white background",
+      "drawing_caption": "a cloud with a black outline on a white background",
+      "vqa": "cloud"
+    },
+    {
+      "word": "triangle",
+      "caption": "a triangle with the letter a on it",
+      "drawing_caption": "a triangle with a line in the middle",
+      "vqa": "triangle"
+    },
+    {
+      "word": "trombone",
+      "caption": "a hat on a white background",
+      "drawing_caption": "a hat on a white background",
+      "vqa": "scissors"
+    },
+    {
+      "word": "truck",
+      "caption": "a black and white drawing of a truck",
+      "drawing_caption": "a truck on a white background",
+      "vqa": "truck"
+    },
+    {
+      "word": "trumpet",
+      "caption": "a black and white bow tie",
+      "drawing_caption": "a bow on a white background",
+      "vqa": "toothbrush"
+    },
+    {
+      "word": "t-shirt",
+      "caption": "a t - shirt on a white background",
+      "drawing_caption": "a t - shirt on a white background",
+      "vqa": "elephant"
+    },
+    {
+      "word": "umbrella",
+      "caption": "an umbrella with a black outline",
+      "drawing_caption": "an umbrella on a white background",
+      "vqa": "umbrella"
+    },
+    {
+      "word": "underwear",
+      "caption": "a whale ' s tail in black and white",
+      "drawing_caption": "a whale ' s tail in black and white",
+      "vqa": "bird"
+    },
+    {
+      "word": "van",
+      "caption": "a mouse mouse with a mouse mouse on it ' s back",
+      "drawing_caption": "a brain on a white background",
+      "vqa": "sandwich"
+    },
+    {
+      "word": "vase",
+      "caption": "a christmas stocking on a white background",
+      "drawing_caption": "a christmas stocking with a santa hat on top",
+      "vqa": "vase"
+    },
+    {
+      "word": "violin",
+      "caption": "a guitar with a black and white outline",
+      "drawing_caption": "a guitar on a white background",
+      "vqa": "boot"
+    },
+    {
+      "word": "washing machine",
+      "caption": "a bottle of water with a black outline on a white background",
+      "drawing_caption": "a bag with a handle on it",
+      "vqa": "traffic light"
+    },
+    {
+      "word": "watermelon",
+      "caption": "a leaf with a line drawing of a leaf",
+      "drawing_caption": "a leaf on a white background",
+      "vqa": "hot dog"
+    },
+    {
+      "word": "waterslide",
+      "caption": "a house with a ladder on it",
+      "drawing_caption": "a house on a white background",
+      "vqa": "slide"
+    },
+    {
+      "word": "whale",
+      "caption": "an apple with the word apple on it",
+      "drawing_caption": "an apple on a white background",
+      "vqa": "fish"
+    },
+    {
+      "word": "wheel",
+      "caption": "a black and white image of a circle",
+      "drawing_caption": "a circle with a line in the middle",
+      "vqa": "umbrella"
+    },
+    {
+      "word": "windmill",
+      "caption": "a black and white drawing of a box",
+      "drawing_caption": "a box with a bow on it",
+      "vqa": "box"
+    },
+    {
+      "word": "wine bottle",
+      "caption": "a bottle of beer on a white background",
+      "drawing_caption": "a bottle of beer on a white background",
+      "vqa": "bottle"
+    },
+    {
+      "word": "wine glass",
+      "caption": "a wine glass with a wine glass in the middle",
+      "drawing_caption": "a wine glass with a wine glass in the middle",
+      "vqa": "wine glass"
+    },
+    {
+      "word": "wristwatch",
+      "caption": "a baby sleeping in a cribt",
+      "drawing_caption": "a baby in the middle of a circle",
+      "vqa": "donut"
+    },
+    {
+      "word": "yoga",
+      "caption": "a man in a yoga pose",
+      "drawing_caption": "a man in a lotus position",
+      "vqa": "person"
+    },
+    {
+      "word": "zebra",
+      "caption": "a black and white drawing of a dog",
+      "drawing_caption": "a man ' s face with a mustache and mustache",
+      "vqa": "elephant"
+    },
+    {
+      "word": "zigzag",
+      "caption": "a black and white logo with the word ' s name on it",
+      "drawing_caption": "a man ' s face with the word ' mr ' in black ink",
+      "vqa": "arrow"
+    }
+  ],
+  "rerank": {
+    "n": 690,
+    "CLIP top-1": 24.9,
+    "CLIP top-5 then BLIP ITM": 24.8,
+    "right class inside CLIP top-5": 46.8
+  }
+}
