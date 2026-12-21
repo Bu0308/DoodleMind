@@ -1,121 +1,124 @@
-# DoodleMind: vẽ đi, AI đoán!
+<p align="center"><img src="figures/logo.png" alt="DoodleMind logo: an orange robot with a light-bulb idea" width="300"></p>
 
-Trò chơi vẽ hình cho AI đoán. Bạn vẽ một từ tiếng Anh, **CLIP** đoán lại sau mỗi nét vẽ, còn **BLIP** tả bức vẽ, trả lời câu hỏi về nó và chỉ ra chỗ nó nhìn.
-Chạy hoàn toàn trên máy, không cần mạng, chơi được trên điện thoại qua Wi-Fi.
+# DoodleMind: you draw, AI guesses!
 
-![Đoán ra rồi: CLIP nhận ra cây gậy bóng chày sau 1,8 giây](figures/web_solved.png)
+A drawing game where an AI does the guessing. You sketch an English word, **CLIP** guesses again after every stroke, and **BLIP** describes your drawing, answers questions about it and shows where it is looking.
+It runs fully on your own machine, with no internet needed, and friends can play from their phones over Wi-Fi.
 
-| Trang chủ | Kết quả một ván | Trên điện thoại |
+![CLIP guesses after every stroke while the robot thinks out loud](figures/web_solved.png)
+
+| Home | End of a run | On a phone |
 |---|---|---|
-| ![Trang chủ dạng cuốn sổ](figures/web_home.png) | ![Màn kết quả](figures/web_result.png) | ![Màn chơi trên điện thoại](figures/web_phone.png) |
+| ![Home page laid out like a notebook](figures/web_home.png) | ![Result screen](figures/web_result.png) | ![Playing on a phone](figures/web_phone.png) |
 
-## Chạy thử
+## Run it
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python download.py       # mô hình (~2 GB) và 13.800 tranh Quick, Draw! (7 MB)
-.venv/bin/python app.py            # mở http://127.0.0.1:7860
-.venv/bin/python app.py --lan      # cho điện thoại, laptop cùng Wi-Fi vào chơi
+.venv/bin/python download.py       # models (~2 GB) and 13,800 Quick, Draw! drawings (7 MB)
+.venv/bin/python app.py            # open http://127.0.0.1:7860
+.venv/bin/python app.py --lan      # let phones and laptops on the same Wi-Fi join
 ```
 
-Với `--lan`, máy chủ in ra địa chỉ để bạn bè mở (ví dụ `http://192.168.2.37:7860`), trang chủ cũng hiện địa chỉ này. Mọi người dùng chung một bảng kỷ lục.
-Lần chạy đầu, app tính sẵn đặc trưng của 3.450 tranh mẫu (khoảng một phút) rồi lưu vào `data/examples.pt`.
+With `--lan` the server prints an address for your friends (for example `http://192.168.2.37:7860`), and the home page shows it too. Everyone shares one leaderboard.
+On the first start the app computes features for the 3,450 example drawings (about a minute) and caches them in `data/examples.pt`.
 
-## Luật chơi "Thử thách"
+## Challenge rules
 
-Lấy cảm hứng từ các game một nút: vào chơi ngay, ván ngắn, chỉ một con số để vượt, thua thì chơi lại liền.
+Inspired by one-button games: start right away, short runs, one number to beat, and an instant restart when you lose.
 
-- Có **3 tim**. Mỗi từ, CLIP phải đoán đúng (lựa chọn số một) trước khi hết giờ.
-- Hết giờ hoặc bấm Bỏ qua thì mất 1 tim và mất chuỗi. Hết tim là hết ván.
-- Đồng hồ bắt đầu 20 giây, mỗi từ đoán ra bớt 1 giây, thấp nhất 10 giây.
-- Từ dễ trước, khó dần. Độ khó lấy từ độ chính xác đo được của CLIP trên từng từ (`results/per_class.json`).
-- Điểm mỗi từ = 10 + 90 × phần thời gian còn lại, nhân chuỗi đúng liền: x1, x1,5 sau 3 từ, x2 sau 6 từ, tối đa x3.
-- Bảng kỷ lục giữ ván cao nhất của mỗi người. Máy chủ giữ đồng hồ và tính điểm, trình duyệt không gian lận được.
+- You have **3 hearts**. For each word, CLIP must get it right (its top guess) before time runs out.
+- Running out of time or pressing Skip costs 1 heart and breaks your streak. No hearts left ends the run.
+- The clock starts at 20 seconds and loses 1 second for every word solved, down to 10 seconds.
+- Easy words come first, then harder ones. Difficulty comes from CLIP's measured accuracy on each word (`results/per_class.json`).
+- Points per word = 10 + 90 × the share of time left, multiplied by your streak: x1, x1.5 after 3 words, x2 after 6, up to x3.
+- The leaderboard keeps each player's best run. The server keeps the clock and the score, so the browser cannot cheat.
 
-Bốn chế độ, mỗi chế độ có một robot riêng với 8 biểu cảm đổi theo độ tự tin của CLIP:
+Four modes, each with its own robot whose 8 faces follow how confident CLIP is:
 
-| Chế độ | Làm gì | Mô hình |
+| Mode | What you do | Model |
 |---|---|---|
-| Thử thách | Vẽ liên hoàn, 3 tim, tính điểm | CLIP phân loại 345 lớp |
-| Vẽ tự do | Vẽ gì cũng được, hỏi thêm AI | CLIP, cộng BLIP tả tranh, hỏi đáp, bản đồ chú ý |
-| AI vẽ hộ | Gõ một từ, AI tìm tranh khớp nhất trong 13.800 tranh rồi vẽ lại từng nét | CLIP tìm ảnh bằng chữ |
-| AI nghĩ | Phát lại một tranh thật, xem CLIP đổi ý theo từng nét | CLIP |
+| Challenge | Draw word after word, 3 hearts, scored | CLIP classifying 345 classes |
+| Free draw | Draw anything and ask the AI about it | CLIP, plus BLIP for captions, questions and the heatmap |
+| AI draws | Type a word; the AI finds the best match among 13,800 drawings and redraws it stroke by stroke | CLIP text-to-image search |
+| AI thinks | Replay a real drawing and watch CLIP change its mind stroke by stroke | CLIP |
 
-Tài khoản là tuỳ chọn: ai cũng nhập tên rồi chơi được; tạo tài khoản thì giữ riêng tên đó và kỷ lục.
+Accounts are optional: anyone can type a name and play; an account keeps that name and its best score yours.
 
-## Hai mô hình AI và những gì đã cải thiện
+## The two AI models and how they were improved
 
-Cả hai mô hình dùng **không huấn luyện lại** (không fine-tune). Mọi cải thiện nằm ở cách đưa dữ liệu vào và cách đọc kết quả ra, nên app chạy được trên laptop.
-Số liệu dưới đây đo trên 345 lớp của Quick, Draw!, với tập kiểm tra tách riêng khỏi tranh mẫu (`evaluate.py`, kết quả trong `results/`).
+Neither model is **retrained** (no fine-tuning). Every gain comes from how data goes in and how results are read out, so the app runs on a laptop.
+The numbers below are measured on the 345 Quick, Draw! classes, with a test set kept apart from the example drawings (`evaluate.py`, results in `results/`).
 
-### CLIP: từ 22,0 % lên 41,4 % đoán đúng ngay lần đầu
+### CLIP: from 22.0% to 41.4% right on the first guess
 
-| Bước | Thay đổi | Top-1 | Top-5 |
+| Step | Change | Top-1 | Top-5 |
 |---|---|---|---|
-| Gốc | CLIP ViT-B/16, nhãn chỉ là tên lớp (`"cat"`) | 22,0 % | 40,8 % |
-| 1. Câu mô tả | `"a drawing of a cat."` thay cho `"cat"` | 25,2 % | 46,9 % |
-| 2. Gộp 5 câu mô tả | Trung bình 5 câu kiểu tranh vẽ (drawing, sketch, doodle, line drawing, child's drawing) | 25,4 % | 47,4 % |
-| 3. Thêm tranh mẫu | Mỗi lớp thêm 10 tranh mẫu làm "nguyên mẫu" phía ảnh, cộng với điểm phía chữ; trọng số α = 4 chọn trên tập kiểm định | **41,4 %** | **69,7 %** |
+| Baseline | CLIP ViT-B/16, label is just the class name (`"cat"`) | 22.0% | 40.8% |
+| 1. Prompt | `"a drawing of a cat."` instead of `"cat"` | 25.2% | 46.9% |
+| 2. Prompt ensemble | Average of 5 sketch-style prompts (drawing, sketch, doodle, line drawing, child's drawing) | 25.4% | 47.4% |
+| 3. Example drawings | 10 example drawings per class as image-side prototypes, added to the text score; weight α = 4 picked on a validation split | **41.4%** | **69.7%** |
 
-![Độ chính xác theo số tranh mẫu mỗi lớp](figures/fewshot_chart.png)
+![Accuracy by number of example drawings per class](figures/fewshot_chart.png)
 
-- **Chọn mô hình**: ViT-B/16 hơn ViT-B/32 khoảng 2 điểm (25,4 % so với 23,4 %) mà vẫn đoán trong khoảng 40 ms trên chip Apple (MPS, half precision).
-- **Tranh mẫu là cải thiện lớn nhất**: thêm 16 điểm top-1. Chỉ dùng tranh mẫu (bỏ phần chữ) đạt 40,6 %; gộp cả hai được 41,4 %. Chỉ 2 tranh mỗi lớp đã lên 31,1 %.
-- **Làm sạch khung vẽ**: tranh người chơi vẽ được cắt sát nét, căn giữa, thu về 256 px như dữ liệu Quick, Draw!, và nét quá mảnh được làm dày lại. Thí nghiệm độ dày nét cho thấy nét 3–6 px tốt nhất (25,7 %), nét 16 px tụt còn 17,2 %, nên app cố định cỡ bút và tự chỉnh độ dày.
-- **Đoán sớm**: khi tranh mới có 80 % số nét, bản có tranh mẫu đã đoán đúng 29,1 %, gần gấp đôi bản chỉ dùng chữ (17,6 %). Điều này quyết định game có vui hay không, vì CLIP phải đoán ra trước khi hết giờ.
+- **Model choice**: ViT-B/16 beats ViT-B/32 by about 2 points (25.4% vs 23.4%) and still guesses in about 40 ms on Apple silicon (MPS, half precision).
+- **Example drawings are the biggest gain**: +16 points top-1. Examples alone (no text) reach 40.6%; both together reach 41.4%. Just 2 drawings per class already give 31.1%.
+- **Canvas clean-up**: the player's drawing is cropped to the ink, centred and scaled to 256 px like the Quick, Draw! data, and very thin lines are thickened. The stroke-width experiment shows 3–6 px lines work best (25.7%), while 16 px lines drop to 17.2%, so the app fixes the pen size and adjusts line width itself.
+- **Early guesses**: with 80% of the strokes drawn, the version with example drawings is already right 29.1% of the time, almost twice the text-only version (17.6%). This is what makes the game fun, because CLIP has to get it before the clock runs out.
 
-![Độ chính xác khi tranh mới vẽ được một phần](figures/early_chart.png)
+![Accuracy on partly finished drawings](figures/early_chart.png)
 
-**Kiểm thử qua trình duyệt thật** (`e2e.py`): 60 tranh thật được vẽ lại từng nét lên khung vẽ của app trong Chrome. CLIP đoán đúng 38,3 % qua app, so với 45,0 % khi đưa thẳng tranh gốc vào; phần chênh là do đường đi qua khung vẽ.
+**End-to-end test in a real browser** (`e2e.py`): 60 real drawings are redrawn stroke by stroke on the app's canvas in Chrome. CLIP is right 38.3% of the time through the app, against 45.0% when given the original drawing directly; the gap comes from the trip through the canvas.
 
-### BLIP: dùng để giải thích, không để chấm điểm
+### BLIP: for explaining, not for scoring
 
-BLIP (base, Salesforce) làm ba việc trong "Vẽ tự do": tả bức vẽ, trả lời câu hỏi tiếng Anh, và vẽ **bản đồ chú ý**.
+BLIP (base, Salesforce) does three things in Free draw: it captions the drawing, answers English questions, and draws an **attention heatmap**.
 
-| Cách dùng | Kết quả đo | Nhận xét |
+| Use | Measured | Note |
 |---|---|---|
-| Tả tranh, mồi `"a picture of"` | 18,6 % câu tả gọi đúng tên vật | |
-| Tả tranh, mồi `"a drawing of"` | 18,8 % | Mồi "tranh vẽ" nhỉnh hơn chút, app dùng mồi này |
-| Hỏi "what is this a drawing of?" | 16,8 % trả lời đúng vật | |
-| Dùng BLIP xếp lại 5 đoán đầu của CLIP | 24,8 % (CLIP một mình 24,9 %) | Không cải thiện, nên game chỉ dùng CLIP để chấm điểm |
+| Caption, prompt `"a picture of"` | 18.6% of captions name the right object | |
+| Caption, prompt `"a drawing of"` | 18.8% | Slightly better, so the app uses this prompt |
+| Asking "what is this a drawing of?" | 16.8% name the right object | |
+| BLIP re-ranking CLIP's top 5 | 24.8% (CLIP alone 24.9%) | No gain, so the game scores with CLIP only |
 
-- **Bản đồ chú ý**: lấy gradient của điểm "khớp ảnh–chữ" (ITM) theo lớp cross-attention số 8 của BLIP (Grad-CAM). Màu nóng là chỗ BLIP nhìn khi đọc tên lớp mà CLIP đoán.
-- **Tả bức vẽ nhanh nhất**: hết ván, BLIP tả bức người chơi được đoán ra nhanh nhất, để ván chơi kết thúc bằng một câu vui.
-- Tốc độ: tả tranh 0,47 giây, trả lời câu hỏi 0,15 giây, bản đồ chú ý 0,15 giây.
+- **Attention heatmap**: the gradient of BLIP's image-text matching (ITM) score with respect to cross-attention layer 8 (Grad-CAM). Warm spots are where BLIP looks when it reads the class CLIP guessed.
+- **Caption of your fastest drawing**: at the end of a run, BLIP describes the drawing the AI got fastest, so each run ends on a fun line.
+- Speed: caption 0.47 s, answer 0.15 s, heatmap 0.15 s.
 
-BLIP được huấn luyện trên ảnh chụp nên đọc tranh nét đen trắng kém CLIP nhiều. Vì vậy nó giữ vai giải thích và trò chuyện, còn việc đoán để tính điểm giao cho CLIP.
+BLIP was trained on photos, so it reads black-and-white line drawings much worse than CLIP. It therefore explains and chats, while CLIP does the guessing that counts for points.
 
-![BLIP tả tranh và bản đồ chú ý](figures/heatmaps_sketch.png)
+![BLIP captions and heatmaps](figures/heatmaps_sketch.png)
 
-### Hiệu năng máy chủ
+### Server performance
 
-Đo trên MacBook (MPS): một người đoán mất khoảng 45 ms; 16 người vẽ cùng lúc thì mỗi lần đoán khoảng 0,6 giây, tổng khoảng 27 lần đoán mỗi giây.
-Gom nhiều bức vào một lần chạy CLIP đã được thử nhưng không nhanh hơn, vì chip đồ hoạ đã chạy hết công suất, nên app giữ cách đoán từng bức cho đơn giản.
+Measured on a MacBook (MPS): one player's guess takes about 45 ms; with 16 people drawing at once each guess takes about 0.6 s, about 27 guesses per second in total.
+Batching several drawings into one CLIP call was tried but was not faster, because the GPU is already busy, so the app keeps one guess per call for simplicity.
 
-## Thí nghiệm
+## Experiments
 
 ```bash
-.venv/bin/python evaluate.py models style fewshot early blip speed   # ghi results/*.json
-.venv/bin/python figures.py                                          # ghi figures/*.png
-.venv/bin/python plays.py                                            # thống kê các ván đã chơi
-.venv/bin/python app.py &   # rồi ở terminal khác:
+.venv/bin/python evaluate.py models style fewshot early blip speed   # writes results/*.json
+.venv/bin/python figures.py                                          # writes figures/*.png
+.venv/bin/python plays.py                                            # stats on saved runs
+.venv/bin/python app.py &   # then in another terminal:
 uv run --with playwright python e2e.py 60 && .venv/bin/python e2e_score.py
 ```
 
-## Mã nguồn
+## Source
 
-| File | Nội dung |
+| File | Contents |
 |---|---|
-| `doodle.py` | vẽ nét, làm sạch khung vẽ, bộ đoán CLIP (câu mô tả + tranh mẫu) |
-| `vlm.py` | bọc CLIP và BLIP, bản đồ chú ý Grad-CAM |
-| `game.py` | luật chơi, điểm, bảng kỷ lục, API JSON |
-| `auth.py` | tài khoản tuỳ chọn: đăng ký, đăng nhập, giữ tên |
-| `app.py` | máy chủ: game ở `/`, API ở `/api`, giao diện Gradio cũ ở `/lab` |
-| `web/` | trang game: HTML, CSS phong cách vẽ tay, JavaScript, font và icon đặt sẵn |
-| `evaluate.py`, `figures.py` | thí nghiệm E1–E6 và biểu đồ |
-| `e2e.py`, `e2e_score.py` | E7: vẽ tranh thật lên khung vẽ trong Chrome và chấm điểm |
-| `docs/build/` | mã nguồn báo cáo và slide |
-| `DESIGN.md` | quyết định thiết kế giao diện: màu, font, robot, luật chơi |
+| `doodle.py` | stroke rendering, canvas clean-up, the CLIP guesser (prompts + example drawings) |
+| `vlm.py` | CLIP and BLIP wrappers, Grad-CAM heatmap |
+| `game.py` | game rules, scoring, leaderboard, JSON API |
+| `auth.py` | optional accounts: sign up, sign in, reserved names |
+| `app.py` | server: the game at `/`, the API at `/api`, the older Gradio UI at `/lab` |
+| `web/` | the game page: HTML, hand-drawn CSS, JavaScript, bundled fonts, icons and logo |
+| `evaluate.py`, `figures.py` | experiments E1–E6 and charts |
+| `e2e.py`, `e2e_score.py` | E7: draw real drawings on the canvas in Chrome and score them |
+| `docs/build/` | sources of the report and slides |
+| `docs/REVIEW_QA.md` | questions and answers for the project defence |
+| `DESIGN.md` | interface decisions: colours, fonts, logo, robots, game rules |
 
-Dữ liệu: [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) của Google, giấy phép CC BY 4.0.
-Mô hình: [CLIP ViT-B/16](https://huggingface.co/openai/clip-vit-base-patch16) của OpenAI; [BLIP](https://huggingface.co/Salesforce/blip-image-captioning-base) captioning, VQA và ITM của Salesforce.
+Data: Google's [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset), CC BY 4.0.
+Models: OpenAI's [CLIP ViT-B/16](https://huggingface.co/openai/clip-vit-base-patch16); Salesforce's [BLIP](https://huggingface.co/Salesforce/blip-image-captioning-base) captioning, VQA and ITM.

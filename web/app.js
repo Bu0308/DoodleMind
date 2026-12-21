@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const num = (n, d = 0) => Number(n).toLocaleString("vi-VN", { maximumFractionDigits: d });
+const num = (n, d = 0) => Number(n).toLocaleString("en-US", { maximumFractionDigits: d });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -14,11 +14,11 @@ async function api(path, body) {
   const headers = store.token ? { Authorization: "Bearer " + store.token } : {};
   const init = body === undefined ? { headers } : { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body) };
   let res;
-  try { res = await fetch("/api" + path, init); } catch { throw new Error("Mất kết nối với máy chủ."); }
+  try { res = await fetch("/api" + path, init); } catch { throw new Error("Lost connection to the server."); }
   if (!res.ok) {
-    let msg = "AI gặp lỗi, thử lại nhé.";
+    let msg = "The AI hit an error, try again.";
     try { msg = (await res.json()).detail || msg; } catch { /* keep default */ }
-    const err = new Error(typeof msg === "string" ? msg : "AI gặp lỗi, thử lại nhé.");
+    const err = new Error(typeof msg === "string" ? msg : "The AI hit an error, try again.");
     err.status = res.status;
     throw err;
   }
@@ -36,7 +36,7 @@ const store = {
   set muted(v) { localStorage.setItem("dm.muted", v ? "1" : "0"); },
 };
 /* Who is playing: the signed-in account, else the typed name. */
-const who = () => store.account || store.player || "Ẩn danh";
+const who = () => store.account || store.player || "Anonymous";
 let META = { board: { rows: [] }, words: [], pool: 13800, lives: 3 };
 let ME = null; // { points, rank } of the current player on the leaderboard
 let RUN = null; // the last run: { id, player, gallery, summary }
@@ -60,7 +60,7 @@ function toast(text) {
   setTimeout(() => t.remove(), 3200);
 }
 
-/* ---------------------------------------------------------------- âm thanh */
+/* ------------------------------------------------------------------- sound */
 let actx;
 function tone(freq, dur, type = "triangle", when = 0, vol = 0.12) {
   if (store.muted) return;
@@ -82,69 +82,78 @@ const sfx = {
 };
 
 /* ------------------------------------------------------------------- robot */
+/* Drawn like the DoodleMind logo: thick ink outline, a solid coloured head with a cream
+   screen for a face, solid oval eyes. Eight faces (FACE) and three arm poses (ARM) are
+   shared; each mode has its own skin (SKINS). bulb: colour of the antenna ball and the
+   chest light for that face; null keeps the skin's colour. */
+const SCREEN = "#fdf8ee";
+const eye = (cx, cy, rx = 5.5, ry = 8) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="var(--ink)" stroke="none"/>`;
+const shine = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#fff" stroke="none"/>`;
 const FACE = {
-  cho: { bulb: "var(--hl)", arm: "chin", face: `<circle cx="68" cy="66" r="11" fill="#fff"/><circle cx="106" cy="66" r="11" fill="#fff"/><circle cx="63" cy="70" r="5" fill="var(--eye)" stroke="none"/><circle cx="101" cy="70" r="5" fill="var(--eye)" stroke="none"/><path d="M58 50c6-2 13-2 19 0"/><path d="M96 50c6-2 13-2 19 0"/><path d="M76 88c5 4 15 4 20 0"/>` },
-  "boi-roi": { bulb: "var(--hl)", arm: "chin", face: `<circle cx="68" cy="66" r="11" fill="#fff"/><circle cx="106" cy="68" r="8" fill="#fff"/><circle cx="71" cy="63" r="5" fill="var(--eye)" stroke="none"/><circle cx="104" cy="70" r="3.5" fill="var(--eye)" stroke="none"/><path d="M57 46l20 5"/><path d="M96 52c7-6 15-7 21-1"/><path d="M70 90l6-4 6 4 6-4 6 4 6-4"/><path d="M150 38c-5 8-6 12-2 15 4 2 8-2 6-7z" fill="var(--ai-bg)" stroke="var(--ai)" stroke-width="2"/><text x="14" y="34" font-family="Mali" font-weight="700" font-size="26" fill="var(--eye)" stroke="none">?</text>` },
-  nghi: { bulb: "var(--hl)", arm: "chin", face: `<circle cx="68" cy="66" r="11" fill="#fff"/><circle cx="106" cy="66" r="11" fill="#fff"/><circle cx="72" cy="61" r="5" fill="var(--eye)" stroke="none"/><circle cx="110" cy="61" r="5" fill="var(--eye)" stroke="none"/><path d="M57 48c7-3 14-3 20-1"/><path d="M96 44c8-6 17-5 22 0"/><path d="M74 90c4-3 8-3 12 0s8 3 12 0"/>` },
-  "sap-ra": { bulb: "var(--primary)", arm: "chin", face: `<circle cx="68" cy="65" r="13" fill="#fff"/><circle cx="106" cy="65" r="13" fill="#fff"/><circle cx="69" cy="64" r="6" fill="var(--eye)" stroke="none"/><circle cx="107" cy="64" r="6" fill="var(--eye)" stroke="none"/><path d="M55 43c6-5 16-5 22 0"/><path d="M95 43c6-5 16-5 22 0"/><ellipse cx="86" cy="91" rx="5" ry="6" fill="var(--ink)"/><path d="M150 22l6-8M156 34l9-3M144 16l1-9" stroke="var(--primary)"/>` },
-  vui: { bulb: "var(--ok)", arm: "up", face: `<path d="M58 70c4-9 16-9 20 0"/><path d="M96 70c4-9 16-9 20 0"/><path d="M70 83c8 13 26 13 32 0z" fill="#fff"/><circle cx="54" cy="84" r="6" fill="#ffc9c9" stroke="none"/><circle cx="120" cy="84" r="6" fill="#ffc9c9" stroke="none"/>` },
-  buon: { bulb: "#c9c2b6", arm: "down", face: `<circle cx="68" cy="67" r="11" fill="#fff"/><circle cx="106" cy="67" r="11" fill="#fff"/><circle cx="67" cy="72" r="5" fill="var(--eye)" stroke="none"/><circle cx="105" cy="72" r="5" fill="var(--eye)" stroke="none"/><path d="M58 52l18-6"/><path d="M98 46l18 6"/><path d="M74 95c5-6 17-6 22 0"/><path d="M58 82c-3 5-3 8 0 9 3-1 3-4 0-9z" fill="var(--ai-bg)" stroke="var(--ai)" stroke-width="2"/>` },
-  ngu: { bulb: "#c9c2b6", arm: "down", face: `<path d="M58 66c6 5 14 5 20 0"/><path d="M96 66c6 5 14 5 20 0"/><circle cx="86" cy="90" r="3.5"/><text x="142" y="34" font-family="Mali" font-size="18" fill="var(--muted)" stroke="none">z</text><text x="152" y="20" font-family="Mali" font-size="13" fill="var(--muted)" stroke="none">z</text>` },
-  loi: { bulb: "var(--bad)", arm: "down", face: `<path d="M61 59l14 14M75 59l-14 14"/><path d="M99 59l14 14M113 59l-14 14"/><path d="M72 91c4-4 8 4 12 0s8 4 12 0"/>` },
+  cho: { bulb: null, arm: "chin", face: `${eye(70, 64)}${eye(104, 64)}<path d="M80 83c4 5 10 5 14 0" stroke-width="3.5"/>` },
+  "boi-roi": { bulb: null, arm: "chin", face: `${eye(70, 63)}${eye(104, 66, 4.5, 5.5)}<path d="M60 47l16 4" stroke-width="3.5"/><path d="M96 52c6-5 13-5 18 0" stroke-width="3.5"/><path d="M74 87l5-3 5 3 5-3 5 3 5-3" stroke-width="3"/><path d="M152 34c-5 8-6 12-2 15 4 2 8-2 6-7z" fill="var(--ai-bg)" stroke="var(--ai)" stroke-width="2.5"/><text x="10" y="36" font-family="Mali" font-weight="700" font-size="28" fill="var(--ink)" stroke="none">?</text>` },
+  nghi: { bulb: null, arm: "chin", face: `${eye(74, 60)}${eye(108, 60)}<path d="M60 47c6-3 12-3 18-1" stroke-width="3.5"/><path d="M96 43c7-5 15-4 20 0" stroke-width="3.5"/><path d="M78 85c4-3 8-3 12 0s8 3 12 0" stroke-width="3.5"/>` },
+  "sap-ra": { bulb: "var(--hl)", arm: "chin", face: `${eye(70, 63, 6.5, 9.5)}${eye(104, 63, 6.5, 9.5)}${shine(72, 58)}${shine(106, 58)}<path d="M58 45c6-4 14-4 20 0M96 45c6-4 14-4 20 0" stroke-width="3.5"/><ellipse cx="87" cy="87" rx="4.5" ry="5.5" fill="var(--ink)" stroke="none"/><path d="M152 22l6-8M158 34l9-3M146 16l1-9" stroke="var(--primary)"/>` },
+  vui: { bulb: "var(--ok)", arm: "up", face: `<path d="M62 67c3-8 13-8 16 0"/><path d="M96 67c3-8 13-8 16 0"/><path d="M74 78c6 13 20 13 26 0z" fill="#fff" stroke-width="3.5"/><circle cx="58" cy="80" r="5" fill="#ffc9c9" stroke="none"/><circle cx="116" cy="80" r="5" fill="#ffc9c9" stroke="none"/>` },
+  buon: { bulb: "#c9c2b6", arm: "down", face: `${eye(70, 68, 5, 7)}${eye(104, 68, 5, 7)}<path d="M60 53l16-5M98 48l16 5" stroke-width="3.5"/><path d="M78 91c5-6 13-6 18 0" stroke-width="3.5"/><path d="M60 80c-3 5-3 8 0 9 3-1 3-4 0-9z" fill="var(--ai-bg)" stroke="var(--ai)" stroke-width="2"/>` },
+  ngu: { bulb: "#c9c2b6", arm: "down", face: `<path d="M62 64c5 4 11 4 16 0M96 64c5 4 11 4 16 0"/><circle cx="87" cy="84" r="3" stroke-width="3"/><text x="146" y="36" font-family="Mali" font-size="18" fill="var(--muted)" stroke="none">z</text><text x="156" y="22" font-family="Mali" font-size="13" fill="var(--muted)" stroke="none">z</text>` },
+  loi: { bulb: "var(--bad)", arm: "down", face: `<path d="M64 58l12 12M76 58l-12 12M98 58l12 12M110 58l-12 12"/><path d="M74 88c4-4 8 4 12 0s8 4 12 0" stroke-width="3.5"/>` },
 };
 const ARM = {
-  chin: `<path d="M124 132l22 22-32-40"/><circle cx="110" cy="110" r="9" fill="var(--surface)"/><path d="M104 104c3-5 9-6 12-2"/>`,
-  up: `<path d="M124 132l28-20 4-32"/><circle cx="156" cy="72" r="9" fill="var(--surface)"/>`,
-  down: `<path d="M122 134l20 24-6 20"/><circle cx="135" cy="181" r="6" fill="var(--surface)"/>`,
+  chin: `<path d="M122 136l22 18-30-38"/><circle cx="110" cy="112" r="8" fill="${SCREEN}"/>`,
+  up: `<path d="M122 134l30-20 6-32"/><circle cx="159" cy="76" r="8" fill="${SCREEN}"/>`,
+  down: `<path d="M122 136l20 22-6 20"/><circle cx="135" cy="181" r="6" fill="${SCREEN}"/>`,
 };
-/* One robot per mode. All share the eight faces (FACE) and the arm poses (ARM); each has
-   its own head, body, top and colour. SKIN is set by the router for the screen on show. */
+/* Shared parts: a rounded-square head with ear muffs like the logo, and the body. */
+const SQUARE_HEAD = `<path d="M44 30c20-5 66-6 88-1 9 3 12 10 12 20 1 18 1 36-1 50-1 9-6 14-15 15-22 3-60 3-80 0-10-1-14-7-15-15-2-15-2-34 0-50 1-11 4-17 11-19z"/>`;
+const SQUARE_SCREEN = `<path d="M54 41c19-3 49-4 66-1 7 1 9 5 10 11 1 13 1 26-1 37-1 6-4 9-10 10-19 2-48 2-65 0-6-1-9-4-10-10-1-12-1-25 0-37 1-6 3-9 10-10z" fill="${SCREEN}"/>`;
+const MUFFS = (x1 = 31, x2 = 143) => `<path d="M${x1} 56c-8 1-12 9-12 18s4 17 12 18z"/><path d="M${x1 - 5} 62v24" stroke-width="2.5"/><path d="M${x2} 56c8 1 12 9 12 18s-4 17-12 18z"/><path d="M${x2 + 5} 62v24" stroke-width="2.5"/>`;
+const BODY = `<path d="M54 120c20-4 46-4 66 0 5 1 7 4 7 9 1 16 1 34-1 48-1 6-4 9-9 10-18 3-44 3-60 0-6-1-8-4-9-10-2-14-2-32 0-48 0-5 2-8 6-9z"/>`;
+const BELLY = `<path d="M68 132c12-2 26-2 38 0 2 9 2 34 0 44-12 2-26 2-38 0-2-10-2-35 0-44z" fill="${SCREEN}"/>`;
 const SKINS = {
-  // Thử thách: square head, orange, a stopwatch knob on top
+  // Challenge: the logo robot, orange, holding a stopwatch
   tictac: {
-    tint: "#fff0e3", eye: "#2b2b2b",
-    hand: `<path d="M39 181l-14-8"/><circle cx="19" cy="168" r="9" fill="#fff"/><path d="M19 162v6l4 3"/><path d="M19 157v-3"/>`,
-    top: (b) => `<path d="M87 32V20"/><rect x="79" y="8" width="16" height="10" rx="3" fill="${b}"/><path d="M95 13h5"/>`,
-    head: `<path d="M40 36c16-6 78-7 94-1 5 18 5 52 0 72-18 6-76 6-94 0-5-18-5-54 0-71z"/><path d="M33 58v26M141 58v26" stroke="var(--primary)" stroke-width="5"/>`,
-    body: `<path d="M50 120c22-5 54-5 74 0 4 20 4 50 0 68-22 5-52 5-74 0-4-18-4-48 0-68z"/>`,
-    chest: `<path d="M72 170h30"/>`,
+    tint: "#f2711f",
+    hand: `<path d="M39 181l-14-8"/><circle cx="18" cy="167" r="10" fill="${SCREEN}"/><path d="M18 161v6l4 3M18 154v-3" stroke-width="3"/>`,
+    top: (b) => `<path d="M87 29V17"/><circle cx="87" cy="11" r="7" fill="${b}"/>`,
+    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
+    chest: `<path d="M77 166h20" stroke-width="3.5"/>`,
   },
-  // Vẽ tự do: round cloud-like head, blue, two springy feelers
+  // Free drawing: round head, blue, two springy feelers, holding a crayon
   bong: {
-    tint: "#e8efff", eye: "var(--ai)",
-    hand: `<path d="M39 181l-12-18" stroke-width="7" stroke="#ffd43b"/><path d="M27 163l-3-5" stroke-width="7" stroke="var(--ink)"/>`,
-    top: (b) => `<path d="M66 34c-4-8-2-14-8-20"/><circle cx="57" cy="12" r="5" fill="${b}"/><path d="M108 34c4-8 2-14 8-20"/><circle cx="117" cy="12" r="5" fill="${b}"/>`,
-    head: `<path d="M87 30c32 0 52 13 52 40s-18 40-52 40-52-12-52-40 20-40 52-40z"/>`,
-    body: `<path d="M52 118c22-6 48-6 70 0 8 22 6 50-2 70-20 5-46 5-66 0-8-20-10-48-2-70z"/>`,
-    chest: `<path d="M68 172c6-8 10 6 16-2s10 6 16-2"/>`,
+    tint: "#4d8cf5",
+    hand: `<path d="M39 181l-12-18" stroke-width="8" stroke="#ffd43b"/><path d="M27 163l-3-5" stroke-width="8"/>`,
+    top: (b) => `<path d="M68 30c-4-8-2-13-8-19"/><circle cx="58" cy="9" r="6" fill="${b}"/><path d="M106 30c4-8 2-13 8-19"/><circle cx="116" cy="9" r="6" fill="${b}"/>`,
+    head: `<path d="M87 26c34 0 56 16 56 44s-20 44-56 44-56-14-56-44 22-44 56-44z"/>${MUFFS(32, 142)}`,
+    screen: `<path d="M87 39c25 0 41 12 41 31s-15 31-41 31-41-11-41-31 16-31 41-31z" fill="${SCREEN}"/>`,
+    chest: `<path d="M74 168c5-6 8 4 13-2s8 4 13-2" stroke-width="3"/>`,
   },
-  // AI vẽ hộ: painter with a beret and paint spots, green
+  // AI draws: painter with a red beret, green, holding a paintbrush
   co: {
-    tint: "#e9f8ec", eye: "#2b8a3e",
+    tint: "#3fb45f",
     hand: `<path d="M39 181 22 150"/><path d="M22 150c-6-4-8-12-4-16 6 2 10 8 8 14z" fill="#ff8787"/>`,
-    top: (b) => `<path d="M44 40c-2-14 30-26 64-20 18 3 30 10 28 18-28-6-62-6-92 2z" fill="#ff8787"/><path d="M90 20c0-6 4-8 7-6"/><circle cx="99" cy="13" r="4" fill="${b}"/>`,
-    head: `<path d="M42 40c16-4 74-5 90 0 5 18 5 50 0 68-18 6-72 6-90 0-5-18-5-50 0-68z"/>`,
-    body: `<path d="M50 120c22-5 54-5 74 0 4 20 4 50 0 68-22 5-52 5-74 0-4-18-4-48 0-68z"/>`,
-    chest: `<circle cx="66" cy="132" r="4" fill="#ff8787" stroke="none"/><circle cx="108" cy="130" r="4" fill="var(--ai)" stroke="none"/><circle cx="104" cy="174" r="4" fill="#ffd43b" stroke="none"/>`,
+    top: (b) => `<path d="M42 36c-2-14 32-28 68-21 20 4 32 11 30 20-30-7-66-7-98 1z" fill="#ff8787"/><path d="M90 16c0-6 4-8 7-6"/><circle cx="99" cy="9" r="5" fill="${b}"/>`,
+    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
+    chest: `<circle cx="78" cy="166" r="3.5" fill="#ff8787" stroke="none"/><circle cx="96" cy="164" r="3.5" fill="var(--ai)" stroke="none"/><circle cx="88" cy="172" r="3.5" fill="#ffd43b" stroke="none"/>`,
   },
-  // AI nghĩ: old TV head with a screen and V antennas, purple
+  // AI thinks: old TV head with V antennas, purple, holding a magnifier
   lup: {
-    tint: "#efeaff", eye: "#7048e8",
-    hand: `<path d="M39 181 29 166"/><circle cx="23" cy="156" r="11" fill="#fff" fill-opacity=".6"/><path d="M18 151c2-3 5-4 8-3" stroke-width="2"/>`,
-    top: (b) => `<path d="M76 32 60 12M98 32l16-20"/><circle cx="58" cy="10" r="4.5" fill="${b}"/><circle cx="116" cy="10" r="4.5" fill="${b}"/>`,
-    head: `<rect x="36" y="32" width="102" height="80" rx="12"/><rect x="46" y="40" width="82" height="62" rx="16" fill="#fff"/>`,
-    body: `<path d="M56 120c20-4 42-4 62 0 3 22 3 48 0 68-20 4-42 4-62 0-3-20-3-46 0-68z"/>`,
-    chest: `<circle cx="72" cy="172" r="4"/><circle cx="102" cy="172" r="4"/>`,
+    tint: "#9b7bf0",
+    hand: `<path d="M39 181 29 166"/><circle cx="22" cy="156" r="12" fill="#fff" fill-opacity=".7"/><path d="M16 151c2-3 5-4 8-3" stroke-width="2.5"/>`,
+    top: (b) => `<path d="M76 30 60 12M98 30l16-18"/><circle cx="58" cy="9" r="5.5" fill="${b}"/><circle cx="116" cy="9" r="5.5" fill="${b}"/>`,
+    head: `<rect x="30" y="28" width="114" height="88" rx="16"/>`,
+    screen: `<rect x="45" y="39" width="84" height="64" rx="16" fill="${SCREEN}"/>`,
+    chest: `<circle cx="79" cy="167" r="3.5"/><circle cx="95" cy="167" r="3.5"/>`,
   },
 };
 let SKIN = "tictac";
 const robot = (k, skin = SKIN) => {
-  const f = FACE[k] || FACE.cho, r = SKINS[skin] || SKINS.tictac;
-  return `<svg class="thinker" data-face="${k}" data-skin="${skin}" style="--eye:${r.eye}" viewBox="0 0 170 196" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <g class="body"><g fill="${r.tint}">${r.body}</g>
-  <circle cx="87" cy="148" r="8" fill="${f.bulb}"/>${r.chest}<path d="M78 110v10M96 110v10"/>
-  <path d="M52 134l-20 24 6 20"/>${r.hand}<circle cx="39" cy="181" r="6" fill="var(--surface)"/>
-  <g class="head">${r.top(f.bulb)}<g fill="${r.tint}">${r.head}</g>${f.face}</g>${ARM[f.arm]}</g></svg>`;
+  const f = FACE[k] || FACE.cho, r = SKINS[skin] || SKINS.tictac, b = f.bulb || r.tint;
+  return `<svg class="thinker" data-face="${k}" data-skin="${skin}" viewBox="0 0 170 196" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g class="body"><path d="M78 112v10M96 112v10"/><g fill="${r.tint}">${BODY}</g>${BELLY}
+  <circle cx="87" cy="146" r="8" fill="${b}"/>${r.chest}
+  <path d="M52 136l-20 22 6 20"/>${r.hand}<circle cx="39" cy="181" r="6" fill="${SCREEN}"/>
+  <g class="head">${r.top(b)}<g fill="${r.tint}">${r.head}</g>${r.screen}${f.face}</g>${ARM[f.arm]}</g></svg>`;
 };
 const DOTS = `<svg class="think-dots" viewBox="0 0 120 58" aria-hidden="true"><circle cx="34" cy="10" r="8"/><circle cx="50" cy="32" r="6"/><circle cx="62" cy="50" r="4"/></svg>`;
 const aiCol = (face, html, note = "", extra = "") =>
@@ -162,26 +171,26 @@ function setAI(root, face, html, err = false) {
   if (bot && $("svg", bot)?.dataset.face !== face) bot.innerHTML = robot(face);
 }
 
-const nm = (g) => esc(g.vi || g.en);
-const Nm = (g) => { const t = g.vi || g.en; return esc(t.charAt(0).toUpperCase() + t.slice(1)); };
+const nm = (g) => esc(g.en);
+const Nm = (g) => esc(g.en.charAt(0).toUpperCase() + g.en.slice(1));
 /* Face and words of the robot for a list of guesses. Same steps as the design:
    no ink → cho, first guess under 25 % → boi-roi, under 50 % → nghi, from 50 % → sap-ra, right word → vui. */
 function readGuesses(g, word) {
-  if (!g || !g.length) return ["cho", "<span>Đang chờ bạn vẽ…</span>"];
+  if (!g || !g.length) return ["cho", "<span>Waiting for you to draw…</span>"];
   const [a, b, c, d] = g;
-  if (word && a.en === word) return ["vui", `<span><b>${Nm(a)}</b>! Đúng chưa nè?</span>`];
-  if (!word && a.p >= 0.8) return ["vui", `<span>Chắc chắn là <b>${nm(a)}</b>!</span>`];
-  if (a.p >= 0.5) return ["sap-ra", `<span>À! Hình như là <b>${nm(a)}</b>…</span><small>Thêm một nét nữa thôi!</small>`];
-  if (a.p >= 0.25 && b) return ["nghi", `<span>Hmm… <b>${nm(a)}</b>?<br>Hay là <b>${nm(b)}</b> nhỉ?</span>${c ? `<small>Cũng có thể: ${[c, d].filter(Boolean).map(nm).join(", ")}…</small>` : ""}`];
-  return ["boi-roi", `<span>Hmm… <b>${nm(a)}</b> à?</span><small>Chưa chắc lắm…</small>`];
+  if (word && a.en === word) return ["vui", `<span><b>${Nm(a)}</b>! Did I get it?</span>`];
+  if (!word && a.p >= 0.8) return ["vui", `<span>That has to be <b>${nm(a)}</b>!</span>`];
+  if (a.p >= 0.5) return ["sap-ra", `<span>Oh! Looks like <b>${nm(a)}</b>…</span><small>Just one more stroke!</small>`];
+  if (a.p >= 0.25 && b) return ["nghi", `<span>Hmm… <b>${nm(a)}</b>?<br>Or maybe <b>${nm(b)}</b>?</span>${c ? `<small>Could also be: ${[c, d].filter(Boolean).map(nm).join(", ")}…</small>` : ""}`];
+  return ["boi-roi", `<span>Hmm… <b>${nm(a)}</b>?</span><small>Not so sure…</small>`];
 }
 
-/* ------------------------------------------------------------- khung vẽ */
+/* ------------------------------------------------------------------ canvas */
 const PEN = "#1f2937";
 const HINT = (text) => `<div class="hint">${icon("pencil")}<span>${text}</span></div>`;
 
 class Pad {
-  constructor(el, { onStroke = null, readonly = false, hint = "Vẽ nét đầu tiên vào đây" } = {}) {
+  constructor(el, { onStroke = null, readonly = false, hint = "Draw your first stroke here" } = {}) {
     this.el = el; this.cv = $("canvas", el); this.cv.width = this.cv.height = 600;
     this.ctx = this.cv.getContext("2d"); this.strokes = []; this.tool = "pen"; this.cur = null;
     this.onStroke = onStroke; this.locked = false; this.hint = hint;
@@ -262,13 +271,13 @@ class Pad {
   }
 }
 
-const canvasHtml = (label = "Khung vẽ") => `<div class="canvas" data-pad><canvas role="img" aria-label="${label}"></canvas></div>`;
-const toolsHtml = () => `<div class="tools" role="toolbar" aria-label="Công cụ vẽ">
-  <button class="icon-btn" data-tool="pen" aria-pressed="true" aria-label="Bút" title="Bút">${icon("pencil")}</button>
-  <button class="icon-btn" data-tool="eraser" aria-pressed="false" aria-label="Tẩy" title="Tẩy">${icon("eraser")}</button>
-  <button class="icon-btn" data-act="undo" aria-label="Hoàn tác" title="Hoàn tác (Z)">${icon("undo-2")}</button>
+const canvasHtml = (label = "Drawing canvas") => `<div class="canvas" data-pad><canvas role="img" aria-label="${label}"></canvas></div>`;
+const toolsHtml = () => `<div class="tools" role="toolbar" aria-label="Drawing tools">
+  <button class="icon-btn" data-tool="pen" aria-pressed="true" aria-label="Pen" title="Pen">${icon("pencil")}</button>
+  <button class="icon-btn" data-tool="eraser" aria-pressed="false" aria-label="Eraser" title="Eraser">${icon("eraser")}</button>
+  <button class="icon-btn" data-act="undo" aria-label="Undo" title="Undo (Z)">${icon("undo-2")}</button>
   <span class="spacer"></span>
-  <button class="btn sm" data-act="clear">${icon("trash-2")}Xoá hết</button></div>`;
+  <button class="btn sm" data-act="clear">${icon("trash-2")}Clear</button></div>`;
 function bindTools(root, pad) {
   for (const b of $$("[data-tool]", root)) b.onclick = () => {
     pad.tool = b.dataset.tool;
@@ -288,23 +297,23 @@ function latest(send) {
 }
 
 /* -------------------------------------------------------------- khung chung */
-const MODES = [["#/", "timer", "Thử thách"], ["#/tu-do", "brush", "Vẽ tự do"], ["#/ai-ve", "wand-sparkles", "AI vẽ hộ"], ["#/ai-nghi", "eye", "AI nghĩ"]];
-const muteBtn = () => `<button class="icon-btn" data-mute aria-label="${store.muted ? "Bật âm thanh" : "Tắt âm thanh"}" title="${store.muted ? "Bật âm thanh" : "Tắt âm thanh"}">${icon(store.muted ? "volume-x" : "volume-2")}</button>`;
+const MODES = [["#/", "timer", "Challenge"], ["#/free", "brush", "Free draw"], ["#/ai-draws", "wand-sparkles", "AI draws"], ["#/ai-thinks", "eye", "AI thinks"]];
+const muteBtn = () => `<button class="icon-btn" data-mute aria-label="${store.muted ? "Sound on" : "Sound off"}" title="${store.muted ? "Sound on" : "Sound off"}">${icon(store.muted ? "volume-x" : "volume-2")}</button>`;
 function topbar(active) {
-  const best = ME?.points != null ? ` · Kỷ lục ${num(ME.points)}` : "";
+  const best = ME?.points != null ? ` · Best ${num(ME.points)}` : "";
   const chip = store.account
-    ? `<a class="chip" href="#/tai-khoan" title="Tài khoản của bạn">${icon("user-round")}<span class="nm">${esc(store.account)}</span>${best}</a>`
-    : `<a class="chip" href="#/tai-khoan">${icon("log-in")}<span>Đăng nhập</span></a>`;
-  return `<header class="topbar"><a class="logo" href="#/" aria-label="DoodleMind, về trang chủ"><span class="logo-mark">${icon("pencil")}</span><span class="logo-text">DoodleMind</span></a>
-  <nav class="nav" aria-label="Chế độ">${MODES.map(([h, i, t]) => `<a href="${h}" title="${t}" ${h === active ? 'aria-current="page"' : ""}>${icon(i)}<span>${t}</span></a>`).join("")}</nav>
+    ? `<a class="chip" href="#/account" title="Your account">${icon("user-round")}<span class="nm">${esc(store.account)}</span>${best}</a>`
+    : `<a class="chip" href="#/account">${icon("log-in")}<span>Sign in</span></a>`;
+  return `<header class="topbar"><a class="logo" href="#/" aria-label="DoodleMind, home"><img class="logo-mark" src="mark.png" alt="" width="44" height="44"><span class="logo-text">Doodle<span class="mind">Mind</span></span></a>
+  <nav class="nav" aria-label="Modes">${MODES.map(([h, i, t]) => `<a href="${h}" title="${t}" ${h === active ? 'aria-current="page"' : ""}>${icon(i)}<span>${t}</span></a>`).join("")}</nav>
   <span class="spacer"></span>${chip}${muteBtn()}</header>`;
 }
-function boardHtml(board, title = "Bảng kỷ lục") {
+function boardHtml(board, title = "Leaderboard") {
   const rows = board?.rows || [];
   const body = rows.length
-    ? rows.map((r, i) => `<div class="b-row ${i === 0 ? "first" : ""} ${r.me ? "me" : ""}"><span class="rank">${i + 1}</span><span class="nm">${esc(r.name)}${r.account ? `<span class="acct-badge" title="Tài khoản đã đăng ký" aria-label="tài khoản đã đăng ký">${icon("user-round")}</span>` : ""}</span><span class="pt">${num(r.points)}</span></div>`).join("")
-    : `<p class="muted">Chưa ai chơi. Bạn là người đầu tiên!</p>`;
-  const mine = board?.rank && board.rank > rows.length ? `<p class="muted" style="font-size:16px">Bạn đang hạng ${board.rank}/${board.players}.</p>` : "";
+    ? rows.map((r, i) => `<div class="b-row ${i === 0 ? "first" : ""} ${r.me ? "me" : ""}"><span class="rank">${i + 1}</span><span class="nm">${esc(r.name)}${r.account ? `<span class="acct-badge" title="Registered account" aria-label="registered account">${icon("user-round")}</span>` : ""}</span><span class="pt">${num(r.points)}</span></div>`).join("")
+    : `<p class="muted">Nobody has played yet. Be the first!</p>`;
+  const mine = board?.rank && board.rank > rows.length ? `<p class="muted" style="font-size:16px">You are ranked ${board.rank} of ${board.players}.</p>` : "";
   return `<section class="sheet board"><h3>${icon("trophy")}${title}</h3>${body}${mine}</section>`;
 }
 async function loadMe() {
@@ -315,34 +324,34 @@ async function loadMe() {
   } catch { return null; }
 }
 
-/* ----------------------------------------------------------- trang chủ */
+/* -------------------------------------------------------------------- home */
 function home(root) {
   root.innerHTML = `<div class="home"><div class="book">
-  <nav class="tabs" aria-label="Chế độ">${MODES.map(([h, i, t]) => `<a href="${h}" ${h === "#/" ? 'aria-current="page"' : ""}>${icon(i)}${t}</a>`).join("")}</nav>
+  <nav class="tabs" aria-label="Modes">${MODES.map(([h, i, t]) => `<a href="${h}" ${h === "#/" ? 'aria-current="page"' : ""}>${icon(i)}${t}</a>`).join("")}</nav>
   <div class="spread">
     <section class="page left">
-      <div class="row"><a class="logo" href="#/"><span class="logo-mark">${icon("pencil")}</span>DoodleMind</a><span class="spacer"></span>${muteBtn()}</div>
-      <h1 style="font-size:52px">Vẽ đi, <span class="scribble-under">AI đoán!</span></h1>
-      ${aiCol("vui", `<span>Chào bạn! Vẽ gì mình cũng đoán thử.</span><small>Mình biết 345 thứ, từ con mèo tới tháp Eiffel.</small>`, "", "compact hello")}
+      <div class="row"><a class="logo" href="#/"><img class="logo-mark" src="mark.png" alt="" width="44" height="44"><span>Doodle<span class="mind">Mind</span></span></a><span class="spacer"></span>${muteBtn()}</div>
+      <h1 style="font-size:52px">You draw, <span class="scribble-under">AI guesses!</span></h1>
+      ${aiCol("vui", `<span>Hi! Draw anything and I'll take a guess.</span><small>I know 345 things, from a cat to the Eiffel Tower.</small>`, "", "compact hello")}
       ${store.account
-        ? `<p class="acct-line">${icon("user-round")}<span>Bạn đang chơi bằng tài khoản <b>${esc(store.account)}</b>.</span> <a href="#/tai-khoan">Đổi</a></p>`
-        : `<form class="field" data-form><label for="pn">Tên bạn hoặc nhóm</label>
-        <input id="pn" class="input" maxlength="24" autocomplete="nickname" placeholder="Ví dụ: Nhóm 1" value="${esc(store.player)}"></form>
-        <p class="acct-line muted">Muốn giữ tên và kỷ lục? <a href="#/tai-khoan?dang-ky">Tạo tài khoản</a> hoặc <a href="#/tai-khoan">đăng nhập</a>. Không bắt buộc.</p>`}
+        ? `<p class="acct-line">${icon("user-round")}<span>You are playing as <b>${esc(store.account)}</b>.</span> <a href="#/account">Change</a></p>`
+        : `<form class="field" data-form><label for="pn">Your name or team</label>
+        <input id="pn" class="input" maxlength="24" autocomplete="nickname" placeholder="For example: Team 1" value="${esc(store.player)}"></form>
+        <p class="acct-line muted">Want to keep your name and best score? <a href="#/account?signup">Create an account</a> or <a href="#/account">sign in</a>. Optional.</p>`}
       <p class="best-line" data-best></p>
-      <div class="row"><button class="btn primary big" data-go>${icon("play")}Chơi ngay</button><span class="muted" data-kbd>hoặc bấm <kbd>Space</kbd></span></div>
+      <div class="row"><button class="btn primary big" data-go>${icon("play")}Play now</button><span class="muted" data-kbd>or press <kbd>Space</kbd></span></div>
     </section>
     <section class="page">
-      <h2 style="font-size:28px">Cách chơi</h2>
+      <h2 style="font-size:28px">How to play</h2>
       <ol class="rules">
-        <li>Nhận một từ tiếng Anh, ví dụ <span class="hl">bicycle</span>. Vẽ nó ra.</li>
-        <li>AI đoán ra càng nhanh, bạn càng nhiều điểm.</li>
-        <li>Đúng liền 3 từ: điểm nhân lên, tới <b>x3</b>.</li>
-        <li>Bạn có <b>3 tim</b>. Hết giờ hay bỏ qua mất 1 tim.</li>
-        <li>Mỗi từ đoán ra, đồng hồ ngắn lại 1 giây.</li>
+        <li>You get a word, for example <span class="hl">bicycle</span>. Draw it.</li>
+        <li>The faster the AI gets it, the more points you score.</li>
+        <li>3 words in a row: your points multiply, up to <b>x3</b>.</li>
+        <li>You have <b>3 hearts</b>. Running out of time or skipping costs 1.</li>
+        <li>Each word solved takes 1 second off the clock.</li>
       </ol>
       <div data-board>${boardHtml(META.board)}</div>
-      ${META.lan_url ? `<p class="lan">${icon("wifi")}<span>Bạn bè cùng Wi-Fi mở <b>${esc(META.lan_url)}</b> để chơi chung bảng kỷ lục.</span></p>` : ""}
+      ${META.lan_url ? `<p class="lan">${icon("wifi")}<span>Friends on the same Wi-Fi can open <b>${esc(META.lan_url)}</b> to share this leaderboard.</span></p>` : ""}
     </section>
   </div></div></div>`;
   const input = $("#pn", root);
@@ -350,8 +359,8 @@ function home(root) {
     const el = $("[data-best]", root);
     if (!el) return; // the player already left the home page
     el.innerHTML = b?.me_points != null
-      ? `${icon("trophy")}<span>Kỷ lục của bạn: <b>${num(b.me_points)}</b>${b.rank ? ` · hạng ${b.rank}` : ""}</span>`
-      : `<span class="muted">Chưa có kỷ lục. Chơi ván đầu nào!</span>`;
+      ? `${icon("trophy")}<span>Your best: <b>${num(b.me_points)}</b>${b.rank ? ` · rank ${b.rank}` : ""}</span>`
+      : `<span class="muted">No best score yet. Play your first run!</span>`;
     if (b) $("[data-board]", root).innerHTML = boardHtml(b);
   };
   loadMe().then(showBest);
@@ -359,7 +368,7 @@ function home(root) {
   addEventListener("dm:me", onMe);
   let t;
   input?.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { store.player = input.value.trim(); loadMe().then(showBest); }, 350); });
-  const go = () => { if (input) store.player = input.value.trim(); RUN = null; location.hash = "#/choi"; };
+  const go = () => { if (input) store.player = input.value.trim(); RUN = null; location.hash = "#/play"; };
   $("[data-go]", root).onclick = go;
   if (input) $("[data-form]", root).onsubmit = (e) => { e.preventDefault(); go(); };
   const key = (e) => { if (e.code === "Space" && !e.target.closest("input, textarea, button, a")) { e.preventDefault(); go(); } };
@@ -368,48 +377,48 @@ function home(root) {
   return () => { removeEventListener("keydown", key); removeEventListener("dm:me", onMe); };
 }
 
-/* -------------------------------------------------------------- tài khoản */
+/* ----------------------------------------------------------------- account */
 function account(root) {
   const signedIn = store.account;
-  let mode = location.hash.includes("dang-ky") ? "up" : "in";
+  let mode = location.hash.includes("signup") ? "up" : "in";
   root.innerHTML = `${topbar("")}<main class="wrap auth-wrap"><section class="sheet auth" data-auth></section></main>`;
   const box = $("[data-auth]", root);
   if (signedIn) {
-    box.innerHTML = `${aiCol("vui", `<span>Chào <b>${esc(signedIn)}</b>!</span><small>${ME?.points != null ? `Kỷ lục của bạn: ${num(ME.points)} điểm.` : "Bạn chưa có kỷ lục nào."}</small>`, "", "compact")}
-      <p>Tên <b>${esc(signedIn)}</b> là của bạn: không ai khác chơi được bằng tên này, và kỷ lục luôn giữ cho bạn.</p>
-      <div class="row"><a class="btn primary" href="#/choi">${icon("play")}Chơi ngay</a><button class="btn" data-out>${icon("log-out")}Đăng xuất</button></div>`;
-    $("[data-out]", root).onclick = async () => { store.signOut(); ME = null; await loadMe(); toast("Đã đăng xuất."); location.hash = "#/"; };
+    box.innerHTML = `${aiCol("vui", `<span>Hi <b>${esc(signedIn)}</b>!</span><small>${ME?.points != null ? `Your best: ${num(ME.points)} points.` : "You have no best score yet."}</small>`, "", "compact")}
+      <p>The name <b>${esc(signedIn)}</b> is yours: nobody else can play under it, and your best score stays with you.</p>
+      <div class="row"><a class="btn primary" href="#/play">${icon("play")}Play now</a><button class="btn" data-out>${icon("log-out")}Sign out</button></div>`;
+    $("[data-out]", root).onclick = async () => { store.signOut(); ME = null; await loadMe(); toast("Signed out."); location.hash = "#/"; };
     return;
   }
   const draw = () => {
     const up = mode === "up";
-    box.innerHTML = `<div class="seg" role="tablist" aria-label="Đăng nhập hoặc tạo tài khoản">
-        <button role="tab" aria-selected="${!up}" data-mode="in">${icon("log-in")}Đăng nhập</button>
-        <button role="tab" aria-selected="${up}" data-mode="up">${icon("user-round")}Tạo tài khoản</button></div>
-      ${aiCol(up ? "vui" : "cho", up ? `<span>Tạo tài khoản để giữ tên của bạn.</span><small>Kỷ lục luôn là của bạn, không ai chơi trùng tên được.</small>` : `<span>Mừng bạn quay lại!</span>`, "", "compact")}
+    box.innerHTML = `<div class="seg" role="tablist" aria-label="Sign in or create an account">
+        <button role="tab" aria-selected="${!up}" data-mode="in">${icon("log-in")}Sign in</button>
+        <button role="tab" aria-selected="${up}" data-mode="up">${icon("user-round")}Create account</button></div>
+      ${aiCol(up ? "vui" : "cho", up ? `<span>Create an account to keep your name.</span><small>Your best score stays yours, and nobody can play under your name.</small>` : `<span>Welcome back!</span>`, "", "compact")}
       <form class="auth-form" data-f novalidate>
-        <div class="field"><label for="an">Tên người chơi</label><input id="an" class="input" name="name" maxlength="24" autocomplete="username" required value="${esc(store.player)}" placeholder="Ví dụ: Nhóm 1"></div>
-        <div class="field"><label for="ap">Mật khẩu</label><input id="ap" class="input" name="password" type="password" autocomplete="${up ? "new-password" : "current-password"}" required ${up ? 'minlength="6"' : ""}>${up ? `<small class="muted">Ít nhất 6 ký tự.</small>` : ""}</div>
+        <div class="field"><label for="an">Player name</label><input id="an" class="input" name="name" maxlength="24" autocomplete="username" required value="${esc(store.player)}" placeholder="For example: Team 1"></div>
+        <div class="field"><label for="ap">Password</label><input id="ap" class="input" name="password" type="password" autocomplete="${up ? "new-password" : "current-password"}" required ${up ? 'minlength="6"' : ""}>${up ? `<small class="muted">At least 6 characters.</small>` : ""}</div>
         <p class="form-err" data-err role="alert" hidden></p>
-        <button class="btn primary" type="submit">${up ? `${icon("user-round")}Tạo tài khoản` : `${icon("log-in")}Đăng nhập`}</button>
+        <button class="btn primary" type="submit">${up ? `${icon("user-round")}Create account` : `${icon("log-in")}Sign in`}</button>
       </form>
-      <p class="muted">Không muốn tạo tài khoản? <a href="#/">Nhập tên rồi chơi luôn</a>.</p>`;
+      <p class="muted">Rather not sign up? <a href="#/">Type a name and play</a>.</p>`;
     for (const b of $$("[data-mode]", box)) b.onclick = () => { mode = b.dataset.mode; draw(); $("#an", box).focus(); };
     const f = $("[data-f]", box), err = $("[data-err]", box);
     f.onsubmit = async (e) => {
       e.preventDefault();
       const name = f.name.value.trim(), password = f.password.value;
       const fail = (m, el) => { err.textContent = m; err.hidden = false; el?.focus(); };
-      if (!name) return fail("Nhập tên người chơi nhé.", f.name);
-      if (!password) return fail("Nhập mật khẩu nhé.", f.password);
-      if (up && password.length < 6) return fail("Mật khẩu cần ít nhất 6 ký tự.", f.password);
+      if (!name) return fail("Type a player name.", f.name);
+      if (!password) return fail("Type a password.", f.password);
+      if (up && password.length < 6) return fail("The password needs at least 6 characters.", f.password);
       const btn = $("button[type=submit]", f);
       btn.disabled = true; err.hidden = true;
       try {
         const r = await api(up ? "/auth/signup" : "/auth/login", { name, password });
         store.signIn(r); store.player = r.name;
         await loadMe();
-        toast(up ? `Đã tạo tài khoản ${r.name}!` : `Chào ${r.name}!`);
+        toast(up ? `Account ${r.name} created!` : `Hi ${r.name}!`);
         location.hash = "#/";
       } catch (e2) { fail(e2.message, f.password); }
       finally { btn.disabled = false; }
@@ -418,7 +427,7 @@ function account(root) {
   draw();
 }
 
-/* -------------------------------------------------------------- đang chơi */
+/* -------------------------------------------------------------------- play */
 const HEART = `<path d="M16 27C9 22 4 17.5 4 11.8 4 8 7 5 10.6 5c2.4 0 4.3 1.3 5.4 3.2C17.1 6.3 19 5 21.4 5 25 5 28 8 28 11.8 28 17.5 23 22 16 27z"/>`;
 const RING = 2 * Math.PI * 40;
 const timerHtml = () => `<div class="timer" data-timer role="timer"><svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="40" stroke="#e7e0d3" stroke-width="8" fill="var(--surface)"/>
@@ -428,39 +437,39 @@ function play(root) {
   const player = who();
   root.innerHTML = `${topbar("#/")}<main class="wrap">
   <div class="top">
-    <div class="wordcard" data-word><span class="tape"></span><span class="lbl">Đang lấy từ…</span><span class="word">…</span></div>
-    <div class="hud"><div class="hearts" data-hearts></div><div class="score"><span data-score>0</span><small>điểm</small><span data-mult></span></div></div>
+    <div class="wordcard" data-word><span class="tape"></span><span class="lbl">Getting a word…</span><span class="word">…</span></div>
+    <div class="hud"><div class="hearts" data-hearts></div><div class="score"><span data-score>0</span><small>points</small><span data-mult></span></div></div>
     <span class="spacer"></span>
-    <button class="btn skip" data-skip title="Bỏ qua từ này, mất 1 tim">${icon("skip-forward")}<span>Bỏ qua (−1 tim)</span></button>
+    <button class="btn skip" data-skip title="Skip this word, lose 1 heart">${icon("skip-forward")}<span>Skip (−1 heart)</span></button>
     ${timerHtml()}
   </div>
   <div class="grid2">
-    <div class="pad-col">${canvasHtml("Khung vẽ của bạn")}${toolsHtml()}</div>
-    ${aiCol("ngu", `<span>Đang thức dậy <span class="dots-wait"><i></i><i></i><i></i></span></span>`, "AI đoán lại sau mỗi nét vẽ.")}
+    <div class="pad-col">${canvasHtml("Your drawing canvas")}${toolsHtml()}</div>
+    ${aiCol("ngu", `<span>Waking up <span class="dots-wait"><i></i><i></i><i></i></span></span>`, "The AI guesses again after every stroke.")}
   </div></main>`;
 
   let alive = true, st = null, phase = "loading", deadline = 0, timeoutSent = false, lastSec = null, lives = META.lives;
   const gallery = [];
   const padEl = $("[data-pad]", root);
-  const pad = new Pad(padEl, { onStroke: () => { if (phase === "draw") { if (!pad.hasInk()) setAI(root, "cho", "<span>Đang chờ bạn vẽ…</span>"); else guess(); } } });
+  const pad = new Pad(padEl, { onStroke: () => { if (phase === "draw") { if (!pad.hasInk()) setAI(root, "cho", "<span>Waiting for you to draw…</span>"); else guess(); } } });
   bindTools(root, pad);
   pad.locked = true;
-  $("[data-word] .lbl", root).textContent = "Sắp có từ đầu tiên…";
+  $("[data-word] .lbl", root).textContent = "First word coming up…";
 
   const hud = (s, broke = false) => {
     $("[data-hearts]", root).innerHTML = Array.from({ length: s.max_lives }, (_, i) =>
       `<svg class="heart ${i < s.lives ? "" : "lost"} ${broke && i === s.lives ? "breaking" : ""}" viewBox="0 0 32 32" aria-hidden="true">${HEART}</svg>`).join("");
-    $("[data-hearts]", root).setAttribute("aria-label", `Còn ${s.lives} tim`);
+    $("[data-hearts]", root).setAttribute("aria-label", `${s.lives} hearts left`);
     $("[data-hearts]", root).setAttribute("role", "img");
     $("[data-score]", root).textContent = num(s.score);
     const m = $("[data-mult]", root), had = m.textContent;
-    m.innerHTML = s.multiplier > 1 ? `<span class="mult" title="Điểm nhân lên nhờ chuỗi đúng liền">${icon("flame")}x${num(s.multiplier, 1)}</span>` : "";
+    m.innerHTML = s.multiplier > 1 ? `<span class="mult" title="Points multiplied by your streak">${icon("flame")}x${num(s.multiplier, 1)}</span>` : "";
     if (s.multiplier > 1 && m.textContent !== had) $(".mult", m)?.classList.add("bump");
     lives = s.lives;
   };
   const showWord = (s) => {
     const w = $("[data-word]", root);
-    w.innerHTML = `<span class="tape"></span><span class="lbl">Từ thứ ${s.index} · vẽ cái này:</span><span class="word">${esc(s.word.en)}</span><span class="vi">(${esc(s.word.vi)})</span>`;
+    w.innerHTML = `<span class="tape"></span><span class="lbl">Word ${s.index} · draw this:</span><span class="word">${esc(s.word.en)}</span>`;
     w.classList.remove("new"); void w.offsetWidth; w.classList.add("new");
   };
   const stamp = (html, bad, plus = "", sub = "") => {
@@ -475,7 +484,7 @@ function play(root) {
     showWord(s); hud(s);
     deadline = performance.now() + s.left * 1000;
     $("[data-skip]", root).disabled = false;
-    setAI(root, "cho", "<span>Đang chờ bạn vẽ…</span>");
+    setAI(root, "cho", "<span>Waiting for you to draw…</span>");
   }
   const tick = setInterval(() => {
     if (phase !== "draw" || !st) return;
@@ -484,7 +493,7 @@ function play(root) {
     $(".arc", t).setAttribute("stroke-dashoffset", String(RING * (1 - left / st.seconds)));
     $("b", t).textContent = sec;
     t.classList.toggle("low", sec <= 5);
-    t.setAttribute("aria-label", `Còn ${sec} giây`);
+    t.setAttribute("aria-label", `${sec} seconds left`);
     if (sec !== lastSec && sec <= 5 && sec > 0) sfx.tick();
     lastSec = sec;
     if (left <= 0 && !timeoutSent) { timeoutSent = true; timeUp(); }
@@ -495,7 +504,7 @@ function play(root) {
     try {
       const r = await api(`/run/${st.id}/guess`, { image: pad.png() });
       if (alive) handle(r);
-    } catch (e) { if (alive && phase === "draw") setAI(root, "loi", `<span>${esc(e.message)}</span><small>Vẽ thêm một nét để thử lại.</small>`, true); }
+    } catch (e) { if (alive && phase === "draw") setAI(root, "loi", `<span>${esc(e.message)}</span><small>Draw another stroke to try again.</small>`, true); }
   });
   function handle(r) {
     if (r.event === "solved") return solved(r);
@@ -510,32 +519,32 @@ function play(root) {
   }
   function solved(r) {
     phase = "between"; pad.locked = true; $("[data-skip]", root).disabled = true;
-    setAI(root, "vui", `<span><b>${Nm(r.word)}</b>! Đúng chưa nè?</span><small>Đoán ra sau ${num(r.seconds, 1)} giây</small>`);
-    stamp(`${icon("party-popper")}AI đoán ra rồi!`, false, `+${num(r.points)}`, r.multiplier > 1 ? `Chuỗi đúng: điểm x${num(r.multiplier, 1)}` : "");
+    setAI(root, "vui", `<span><b>${Nm(r.word)}</b>! Did I get it?</span><small>Got it in ${num(r.seconds, 1)} seconds</small>`);
+    stamp(`${icon("party-popper")}The AI got it!`, false, `+${num(r.points)}`, r.multiplier > 1 ? `Streak: points x${num(r.multiplier, 1)}` : "");
     sfx.ding(); navigator.vibrate?.(40);
     gallery.push({ word: r.word, img: pad.snapshot(), ok: true, seconds: r.seconds, points: r.points });
     hud(r.state); st = { ...st, score: r.state.score };
-    if (best != null && !beat && r.state.score > best) { beat = true; setTimeout(() => { if (alive) { toast("Vượt kỷ lục cũ rồi! Giữ tim nhé!"); sfx.record(); } }, 700); }
+    if (best != null && !beat && r.state.score > best) { beat = true; setTimeout(() => { if (alive) { toast("New best! Hold on to those hearts!"); sfx.record(); } }, 700); }
     setTimeout(next, reduced ? 900 : 1500);
   }
   function failed(r) {
     phase = r.state.phase === "over" ? "over" : "between"; pad.locked = true; $("[data-skip]", root).disabled = true;
     const w = r.word;
-    setAI(root, "buon", `<span>Chịu thua rồi…</span><small>Từ đó là <b>${esc(w.en)}</b> (${esc(w.vi)})</small>`);
-    stamp(r.reason === "skip" ? "Bỏ qua" : "Hết giờ!", true, "", `Từ đó là: ${esc(w.en)} (${esc(w.vi)})`);
+    setAI(root, "buon", `<span>I give up…</span><small>The word was <b>${esc(w.en)}</b></small>`);
+    stamp(r.reason === "skip" ? "Skipped" : "Time's up!", true, "", `The word was: ${esc(w.en)}`);
     sfx.fail(); navigator.vibrate?.([60, 40, 60]);
     padEl.classList.remove("shake"); void padEl.offsetWidth; padEl.classList.add("shake");
     gallery.push({ word: w, img: pad.hasInk() ? pad.snapshot() : null, ok: false, skipped: r.reason === "skip" });
     hud(r.state, true);
     if (phase === "over") {
       RUN = { id: st.id, player, gallery, summary: r.summary };
-      setTimeout(() => { if (alive) location.hash = "#/ket-qua"; }, 1900);
+      setTimeout(() => { if (alive) location.hash = "#/result"; }, 1900);
     } else setTimeout(next, reduced ? 1000 : 1700);
   }
   async function next() {
     if (!alive) return;
     try { startWord((await api(`/run/${st.id}/next`, {})).state); }
-    catch (e) { setAI(root, "loi", `<span>${esc(e.message)}</span><div><button class="btn" data-retry>Thử lại</button></div>`, true); $("[data-retry]", root).onclick = next; }
+    catch (e) { setAI(root, "loi", `<span>${esc(e.message)}</span><div><button class="btn" data-retry>Try again</button></div>`, true); $("[data-retry]", root).onclick = next; }
   }
   async function timeUp() {
     phase = "waiting";
@@ -564,7 +573,7 @@ function play(root) {
     const score = st.score;
     fetch(`/api/run/${st.id}/quit`, { method: "POST", keepalive: true })
       .then(() => loadMe())
-      .then((b) => { if (score > 0) toast(`Đã lưu ván dở: ${num(score)} điểm.`); dispatchEvent(new CustomEvent("dm:me", { detail: b })); })
+      .then((b) => { if (score > 0) toast(`Unfinished run saved: ${num(score)} points.`); dispatchEvent(new CustomEvent("dm:me", { detail: b })); })
       .catch(() => {});
   };
   addEventListener("pagehide", quit);
@@ -582,14 +591,14 @@ function play(root) {
         sfx.tick();
         setTimeout(() => count(n - 1), 700);
       };
-      if (localStorage.getItem("dm.seen")) { setAI(root, "cho", "<span>Sẵn sàng chưa?</span>"); count(3); return; }
-      setAI(root, "vui", "<span>Lần đầu chơi hả? Dễ lắm!</span>");
-      layer.innerHTML = `<div class="howto"><h3>Cách chơi</h3><ol>
-        <li>Đọc từ trên tờ giấy vàng, vẽ nó vào đây.</li>
-        <li>Mình đoán sau mỗi nét. Mình đoán ra là bạn được điểm.</li>
-        <li>Đoán càng nhanh càng nhiều điểm. Vẽ không được thì bấm <b>Bỏ qua</b> (mất 1 tim).</li></ol>
-        <button class="btn primary big" data-ready>${icon("play")}Sẵn sàng!</button></div>`;
-      const ready = () => { localStorage.setItem("dm.seen", "1"); removeEventListener("keydown", onKey); setAI(root, "cho", "<span>Sẵn sàng chưa?</span>"); count(3); };
+      if (localStorage.getItem("dm.seen")) { setAI(root, "cho", "<span>Ready?</span>"); count(3); return; }
+      setAI(root, "vui", "<span>First time? It's easy!</span>");
+      layer.innerHTML = `<div class="howto"><h3>How to play</h3><ol>
+        <li>Read the word on the yellow note and draw it here.</li>
+        <li>I guess after every stroke. When I get it, you score.</li>
+        <li>The faster I guess, the more points. Stuck? Press <b>Skip</b> (costs 1 heart).</li></ol>
+        <button class="btn primary big" data-ready>${icon("play")}Ready!</button></div>`;
+      const ready = () => { localStorage.setItem("dm.seen", "1"); removeEventListener("keydown", onKey); setAI(root, "cho", "<span>Ready?</span>"); count(3); };
       const onKey = (e) => { if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); ready(); } };
       addEventListener("keydown", onKey);
       $("[data-ready]", layer).onclick = ready;
@@ -605,10 +614,10 @@ function play(root) {
       sfx.start(); startWord(r.state);
     } catch (e) {
       if (e.status === 409) {
-        setAI(root, "boi-roi", `<span>${esc(e.message)}</span><div class="row"><a class="btn sm" href="#/tai-khoan">${icon("log-in")}Đăng nhập</a><a class="btn sm" href="#/">Đổi tên</a></div>`, true);
+        setAI(root, "boi-roi", `<span>${esc(e.message)}</span><div class="row"><a class="btn sm" href="#/account">${icon("log-in")}Sign in</a><a class="btn sm" href="#/">Change name</a></div>`, true);
         return;
       }
-      setAI(root, "loi", `<span>${esc(e.message)}</span><div><button class="btn" data-retry>Thử lại</button></div>`, true);
+      setAI(root, "loi", `<span>${esc(e.message)}</span><div><button class="btn" data-retry>Try again</button></div>`, true);
       $("[data-retry]", root).onclick = begin;
     }
   }
@@ -616,23 +625,23 @@ function play(root) {
   return () => { quit(); alive = false; clearInterval(tick); removeEventListener("keydown", key); removeEventListener("pagehide", quit); };
 }
 
-/* ---------------------------------------------------------------- kết quả */
+/* ------------------------------------------------------------------ result */
 function over(root) {
   if (!RUN?.summary) { location.replace("#/"); return; }
   const s = RUN.summary, g = RUN.gallery;
-  const item = (it) => `<figure class="g-item ${it.ok ? "ok" : "bad"}"><div class="img">${it.img ? `<img src="${it.img}" alt="Tranh ${esc(it.word.en)}">` : `<div class="empty" style="height:100%;display:grid;place-items:center">${it.skipped ? "Bỏ qua" : "Chưa vẽ"}</div>`}<span class="mark" aria-label="${it.ok ? "Đoán ra" : "Không ra"}">${it.ok ? "✓" : "✗"}</span></div>
-    <figcaption><b>${esc(it.word.en)}</b><span>${esc(it.word.vi)}${it.ok ? ` · ${num(it.seconds, 1)}s · +${num(it.points)}` : ""}</span></figcaption></figure>`;
+  const item = (it) => `<figure class="g-item ${it.ok ? "ok" : "bad"}"><div class="img">${it.img ? `<img src="${it.img}" alt="Drawing of ${esc(it.word.en)}">` : `<div class="empty" style="height:100%;display:grid;place-items:center">${it.skipped ? "Skipped" : "Not drawn"}</div>`}<span class="mark" aria-label="${it.ok ? "Solved" : "Missed"}">${it.ok ? "✓" : "✗"}</span></div>
+    <figcaption><b>${esc(it.word.en)}</b><span>${it.ok ? `${num(it.seconds, 1)}s · +${num(it.points)}` : ""}</span></figcaption></figure>`;
   const gap = s.previous_best != null && !s.record ? s.previous_best - s.score + 1 : null;
   root.innerHTML = `${topbar("#/")}<main class="wrap"><div class="grid2 res">
-    <section class="sheet gallery"><h2>Tranh của bạn trong ván này</h2>${g.length ? `<div class="g-grid">${g.map(item).join("")}</div>` : `<p class="empty">Ván này chưa có tranh nào.</p>`}</section>
+    <section class="sheet gallery"><h2>Your drawings this run</h2>${g.length ? `<div class="g-grid">${g.map(item).join("")}</div>` : `<p class="empty">No drawings in this run.</p>`}</section>
     <div style="display:grid;gap:22px;align-content:start;min-width:0">
       <section class="sheet res-card">
-        <div class="res-head">${robot(s.record ? "vui" : "buon")}<span class="stamp ${s.record ? "" : "bad"}">${s.record ? `${icon("trophy")}Kỷ lục mới!` : "Hết tim rồi!"}</span></div>
-        <div class="stats"><div><small>Điểm</small><span class="big-num">${num(s.score)}</span></div><div><small>Đoán ra</small><span class="big-num">${s.solved}/${s.words}</span></div><div><small>Chuỗi dài nhất</small><span class="big-num">${s.best_streak}</span></div></div>
-        ${gap ? `<p class="muted">Kỷ lục của bạn là ${num(s.previous_best)}. Chỉ thiếu ${num(gap)} điểm nữa thôi!</p>` : ""}
-        <div class="quote" data-cap>AI đang ngắm bức vẽ của bạn <span class="dots-wait"><i></i><i></i><i></i></span></div>
-        <div class="row"><button class="btn primary big" data-again>${icon("rotate-ccw")}Chơi lại</button><button class="btn" data-share>${icon("share-2")}Khoe điểm</button><a class="btn ghost" href="#/">Về trang chủ</a></div>
-        <p class="muted" style="font-size:16px" data-kbd>Bấm <kbd>Space</kbd> để chơi lại ngay.</p>
+        <div class="res-head">${robot(s.record ? "vui" : "buon")}<span class="stamp ${s.record ? "" : "bad"}">${s.record ? `${icon("trophy")}New best!` : "Out of hearts!"}</span></div>
+        <div class="stats"><div><small>Points</small><span class="big-num">${num(s.score)}</span></div><div><small>Solved</small><span class="big-num">${s.solved}/${s.words}</span></div><div><small>Best streak</small><span class="big-num">${s.best_streak}</span></div></div>
+        ${gap ? `<p class="muted">Your best is ${num(s.previous_best)}. Only ${num(gap)} points short!</p>` : ""}
+        <div class="quote" data-cap>The AI is looking at your drawing <span class="dots-wait"><i></i><i></i><i></i></span></div>
+        <div class="row"><button class="btn primary big" data-again>${icon("rotate-ccw")}Play again</button><button class="btn" data-share>${icon("share-2")}Share score</button><a class="btn ghost" href="#/">Home</a></div>
+        <p class="muted" style="font-size:16px" data-kbd>Press <kbd>Space</kbd> to play again.</p>
       </section>
       ${boardHtml(s.board)}
     </div></div></main>`;
@@ -641,18 +650,18 @@ function over(root) {
   api(`/run/${RUN.id}/caption`).then((c) => {
     const q = $("[data-cap]", root); if (!q) return;
     if (!c.caption) { q.remove(); return; }
-    q.innerHTML = `<b>AI tả bức “${esc(c.word.en)}” của bạn:</b> “${esc(c.caption)}”`;
+    q.innerHTML = `<b>The AI describes your “${esc(c.word.en)}”:</b> “${esc(c.caption)}”`;
   }).catch(() => $("[data-cap]", root)?.remove());
-  const again = () => { RUN = null; location.hash = "#/choi"; };
+  const again = () => { RUN = null; location.hash = "#/play"; };
   $("[data-again]", root).onclick = again;
   $("[data-share]", root).onclick = async () => {
     const url = META.lan_url || location.origin;
-    const text = `Mình được ${num(s.score)} điểm ở DoodleMind: vẽ cho AI đoán ra ${s.solved}/${s.words} từ, chuỗi dài nhất ${s.best_streak}. Vượt mình đi!`;
+    const text = `I scored ${num(s.score)} points in DoodleMind: the AI guessed ${s.solved}/${s.words} of my drawings, best streak ${s.best_streak}. Beat that!`;
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "DoodleMind", text, url }); return; }
       if (!(await copy(`${text} ${url}`))) throw new Error("copy");
-      toast("Đã chép lời khoe. Dán vào Zalo, Messenger là xong!");
-    } catch (e) { if (e.name !== "AbortError") toast("Không chép được, bạn chụp màn hình nhé."); }
+      toast("Copied! Paste it into any chat.");
+    } catch (e) { if (e.name !== "AbortError") toast("Could not copy. Take a screenshot instead."); }
   };
   if (matchMedia("(pointer: coarse)").matches) $("[data-kbd]", root).remove();
   const key = (e) => { if (e.code === "Space" && !e.target.closest("input, button, a")) { e.preventDefault(); again(); } };
@@ -660,33 +669,33 @@ function over(root) {
   return () => removeEventListener("keydown", key);
 }
 
-/* --------------------------------------------------------------- vẽ tự do */
-function barsHtml(g, word = null, title = "AI đoán") {
-  const rows = g?.length ? g.map((x, i) => `<div class="g-row ${i ? "" : "top"} ${word && x.en === word ? "right" : ""}"><span class="g-name">${nm(x)} ${x.vi ? `<small>${esc(x.en)}</small>` : ""}</span><span class="g-pct">${num(x.p * 100)}%</span><span class="g-bar"><i style="width:${Math.max(1, x.p * 100)}%"></i></span></div>`).join("")
-    : `<p class="muted">Chưa có nét nào. Vẽ xong mỗi nét, AI đoán ở đây.</p>`;
+/* --------------------------------------------------------------- free draw */
+function barsHtml(g, word = null, title = "AI guesses") {
+  const rows = g?.length ? g.map((x, i) => `<div class="g-row ${i ? "" : "top"} ${word && x.en === word ? "right" : ""}"><span class="g-name">${nm(x)}</span><span class="g-pct">${num(x.p * 100)}%</span><span class="g-bar"><i style="width:${Math.max(1, x.p * 100)}%"></i></span></div>`).join("")
+    : `<p class="muted">No strokes yet. The AI guesses here after every stroke.</p>`;
   return `<h3>${icon("sparkles")}${title}</h3>${rows}`;
 }
 
 function free(root) {
-  root.innerHTML = `${topbar("#/tu-do")}<main class="wrap">
-  <div class="page-title"><h1>Vẽ tự do</h1><p class="muted">Vẽ gì cũng được, rồi hỏi AI.</p></div>
+  root.innerHTML = `${topbar("#/free")}<main class="wrap">
+  <div class="page-title"><h1>Free draw</h1><p class="muted">Draw anything, then ask the AI.</p></div>
   <div class="grid2">
     <div class="pad-col">${canvasHtml()}${toolsHtml()}</div>
     <div class="free-col">
-      ${aiCol("cho", "<span>Vẽ gì đó cho mình xem đi!</span>", "", "compact")}
+      ${aiCol("cho", "<span>Draw something for me!</span>", "", "compact")}
       <section class="sheet alt guesses tight" data-bars>${barsHtml([])}</section>
       <section class="sheet panel">
-        <h3 class="panel-h">${icon("message-circle-question")}Hỏi thêm AI</h3>
+        <h3 class="panel-h">${icon("message-circle-question")}Ask the AI</h3>
         <div class="row">
-          <button class="btn sm" data-cap>${icon("sparkles")}Tả bức vẽ</button>
-          <button class="btn sm" data-heat>${icon("scan-search")}AI nhìn vào đâu?</button>
+          <button class="btn sm" data-cap>${icon("sparkles")}Describe it</button>
+          <button class="btn sm" data-heat>${icon("scan-search")}Where does it look?</button>
         </div>
-        <form class="row" data-ask><input class="input" name="q" placeholder="Hỏi bằng tiếng Anh: does it have wings?" aria-label="Câu hỏi bằng tiếng Anh" autocomplete="off"><button class="btn sm" type="submit">${icon("send")}Hỏi</button></form>
+        <form class="row" data-ask><input class="input" name="q" placeholder="Ask in English: does it have wings?" aria-label="Question in English" autocomplete="off"><button class="btn sm" type="submit">${icon("send")}Ask</button></form>
       </section>
       <details class="sheet panel opts">
-        <summary>Tuỳ chỉnh cách AI đoán</summary>
-        <label class="check"><input type="checkbox" data-ex checked><span>Dùng 10 tranh mẫu cho mỗi từ <span class="muted">(bỏ chọn: AI chỉ dựa vào chữ)</span></span></label>
-        <div class="field"><label for="labels">Chỉ đoán trong các từ này</label><input id="labels" class="input" placeholder="ví dụ: con mèo, tiger, lion, Pikachu" autocomplete="off"><small class="muted">Cách nhau bằng dấu phẩy, bấm Enter. Để trống: 345 từ AI biết.</small></div>
+        <summary>How the AI guesses</summary>
+        <label class="check"><input type="checkbox" data-ex checked><span>Use 10 example drawings per word <span class="muted">(off: the AI only uses text)</span></span></label>
+        <div class="field"><label for="labels">Only guess among these words</label><input id="labels" class="input" placeholder="for example: cat, tiger, lion, Pikachu" autocomplete="off"><small class="muted">Separate with commas, press Enter. Empty: the 345 words the AI knows.</small></div>
       </details>
     </div>
   </div></main>`;
@@ -697,7 +706,7 @@ function free(root) {
   const ex = $("[data-ex]", root), labels = $("#labels", root);
   const show = (g) => g.filter((x, i) => i === 0 || x.p >= 0.01);
   const run = latest(async () => {
-    if (!pad.hasInk()) { $("[data-bars]", root).innerHTML = barsHtml([]); setAI(root, "cho", "<span>Vẽ gì đó cho mình xem đi!</span>"); return; }
+    if (!pad.hasInk()) { $("[data-bars]", root).innerHTML = barsHtml([]); setAI(root, "cho", "<span>Draw something for me!</span>"); return; }
     try {
       const r = await api("/free/guess", { image: pad.png(), use_examples: ex.checked, labels: labels.value });
       if (!alive) return;
@@ -712,7 +721,7 @@ function free(root) {
   /* The AI answers in its own bubble. A new stroke makes an answer stale, so the bubble moves on. */
   const buttons = () => $$("[data-cap], [data-heat], [data-ask] button", root);
   async function ask(thinking, fn) {
-    if (!pad.hasInk()) { setAI(root, "cho", "<span>Vẽ gì đó trước đã nhé!</span>"); return; }
+    if (!pad.hasInk()) { setAI(root, "cho", "<span>Draw something first!</span>"); return; }
     const my = ++asking; busy = true;
     for (const b of buttons()) b.disabled = true;
     setAI(root, "nghi", `<span>${thinking} <span class="dots-wait"><i></i><i></i><i></i></span></span>`);
@@ -720,56 +729,56 @@ function free(root) {
     catch (e) { if (alive) setAI(root, "loi", `<span>${esc(e.message)}</span>`, true); }
     finally { busy = false; for (const b of buttons()) b.disabled = false; }
   }
-  $("[data-cap]", root).onclick = () => ask("Để mình ngắm kỹ…", async () => {
+  $("[data-cap]", root).onclick = () => ask("Let me take a close look…", async () => {
     const r = await api("/free/caption", { image: pad.png() });
-    return ["vui", `<span>Mình thấy: “${esc(r.caption)}”</span>`];
+    return ["vui", `<span>I see: “${esc(r.caption)}”</span>`];
   });
   $("[data-ask]", root).onsubmit = (e) => {
     e.preventDefault();
     const input = e.currentTarget.q, q = input.value.trim();
     if (!q) { input.focus(); return; }
-    ask("Để mình nghĩ…", async () => {
+    ask("Let me think…", async () => {
       const r = await api("/free/ask", { image: pad.png(), question: q });
       input.value = "";
-      return ["vui", `<small>Bạn hỏi: ${esc(r.question)}</small><span>Mình nghĩ: <b>${esc(r.answer)}</b></span>`];
+      return ["vui", `<small>You asked: ${esc(r.question)}</small><span>I think: <b>${esc(r.answer)}</b></span>`];
     });
   };
-  $("[data-heat]", root).onclick = () => ask("Để mình xem mình nhìn vào đâu…", async () => {
+  $("[data-heat]", root).onclick = () => ask("Let me check where I am looking…", async () => {
     const r = await api("/free/explain", { image: pad.png() });
-    return ["vui", `<span>Chỗ màu nóng là chỗ mình nhìn để nhận ra <b>${nm(r.word)}</b>.</span><img class="heat-img" src="${r.image}" alt="Bản đồ nhiệt: chỗ AI nhìn khi đọc chữ ${esc(r.word.en)}">`];
+    return ["vui", `<span>The warm spots are where I look to spot <b>${nm(r.word)}</b>.</span><img class="heat-img" src="${r.image}" alt="Heatmap: where the AI looks for ${esc(r.word.en)}">`];
   });
   return () => { alive = false; };
 }
 
-/* --------------------------------------------------------------- AI vẽ hộ */
+/* ---------------------------------------------------------------- AI draws */
 function aiDraw(root) {
-  const ideas = ["con mèo", "bicycle", "cá heo", "ngôi nhà", "The Eiffel Tower", "a dragon"];
-  root.innerHTML = `${topbar("#/ai-ve")}<main class="wrap">
-  <div class="page-title"><h1>AI vẽ hộ</h1><p class="muted">Gõ một con vật hay đồ vật. AI tìm trong ${num(META.pool)} tranh thật bức hợp nhất rồi vẽ lại từng nét.</p></div>
+  const ideas = ["cat", "bicycle", "dolphin", "house", "The Eiffel Tower", "a dragon"];
+  root.innerHTML = `${topbar("#/ai-draws")}<main class="wrap">
+  <div class="page-title"><h1>AI draws</h1><p class="muted">Type an animal or a thing. The AI finds the best match among ${num(META.pool)} real drawings and redraws it stroke by stroke.</p></div>
   <div class="grid2">
-    <div class="pad-col">${canvasHtml("Tranh AI vẽ")}</div>
+    <div class="pad-col">${canvasHtml("The AI's drawing")}</div>
     <div style="display:grid;gap:18px;min-width:0">
-      ${aiCol("cho", "<span>Muốn mình vẽ gì nào?</span>", "", "compact")}
+      ${aiCol("cho", "<span>What should I draw?</span>", "", "compact")}
       <section class="sheet panel">
-        <form class="field" data-form><label for="what">AI vẽ gì đây?</label>
-          <div class="row"><input id="what" class="input" placeholder="ví dụ: con mèo, bicycle, a dragon" autocomplete="off"><button class="btn primary" type="submit">${icon("pencil")}Vẽ đi</button></div></form>
+        <form class="field" data-form><label for="what">What should the AI draw?</label>
+          <div class="row"><input id="what" class="input" placeholder="for example: cat, bicycle, a dragon" autocomplete="off"><button class="btn primary" type="submit">${icon("pencil")}Draw it</button></div></form>
         <div class="chips">${ideas.map((t) => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join("")}</div>
-        <button class="btn" data-again hidden>${icon("shuffle")}Vẽ bức khác</button>
+        <button class="btn" data-again hidden>${icon("shuffle")}Draw another</button>
         <div class="note" data-note></div>
       </section>
     </div>
   </div></main>`;
   let alive = true, rank = 0, text = "", anim = 0;
-  const pad = new Pad($("[data-pad]", root), { readonly: true, hint: "Gõ một từ, AI sẽ vẽ ở đây" });
+  const pad = new Pad($("[data-pad]", root), { readonly: true, hint: "Type a word and the AI draws here" });
   async function draw(t, r) {
     text = t; rank = r; const my = ++anim;
-    setAI(root, "nghi", `<span>Để mình tìm tranh <b>${esc(t)}</b>…</span>`);
+    setAI(root, "nghi", `<span>Looking for a drawing of <b>${esc(t)}</b>…</span>`);
     $("[data-note]", root).innerHTML = "";
     try {
       const d = await api("/draw", { text: t, rank: r });
       if (!alive || my !== anim) return;
       pad.showHint(false);
-      setAI(root, "vui", `<span>Mình đang vẽ <b>${nm(d.hit)}</b>…</span>`);
+      setAI(root, "vui", `<span>Drawing <b>${nm(d.hit)}</b>…</span>`);
       const total = d.strokes.reduce((n, [xs]) => n + xs.length, 0), ms = reduced ? 0 : Math.min(6000, Math.max(2200, total * 14));
       const t0 = performance.now();
       await new Promise((done) => {
@@ -782,11 +791,11 @@ function aiDraw(root) {
         requestAnimationFrame(step);
       });
       if (!alive || my !== anim) return;
-      setAI(root, "vui", `<span>Xong! <b>${Nm(d.hit)}</b> nè.</span>`);
+      setAI(root, "vui", `<span>Done! Here is <b>${nm(d.hit)}</b>.</span>`);
       $("[data-again]", root).hidden = false;
-      const miss = d.known ? "" : `“${esc(d.text)}” không có trong 345 từ AI biết, nên AI chọn từ gần nghĩa nhất: <b>${esc(d.hit.en)}</b> (${esc(d.hit.vi)}). `;
-      $("[data-note]", root).innerHTML = `<p>${miss}Đây là tranh thật của một người chơi Quick, Draw! (${esc(d.country)}), ${d.strokes.length} nét. AI chọn nó trong ${num(d.pool)} tranh vì hợp với “${esc(d.text)}” nhất (độ giống ${num(d.score, 3)}, hạng ${d.rank + 1}).</p><div class="quote" style="margin-top:10px" data-cap>AI đang tả lại tranh <span class="dots-wait"><i></i><i></i><i></i></span></div>`;
-      api("/draw/caption", { text: t, rank: r }).then((c) => { if (alive && my === anim) $("[data-cap]", root).innerHTML = `<b>AI tả:</b> “${esc(c.caption)}”`; }).catch(() => $("[data-cap]", root)?.remove());
+      const miss = d.known ? "" : `“${esc(d.text)}” is not one of the 345 words the AI knows, so it picked the closest: <b>${esc(d.hit.en)}</b>. `;
+      $("[data-note]", root).innerHTML = `<p>${miss}This is a real drawing by a Quick, Draw! player (${esc(d.country)}), ${d.strokes.length} strokes. The AI picked it out of ${num(d.pool)} drawings as the best match for “${esc(d.text)}” (similarity ${num(d.score, 3)}, rank ${d.rank + 1}).</p><div class="quote" style="margin-top:10px" data-cap>The AI is describing the drawing <span class="dots-wait"><i></i><i></i><i></i></span></div>`;
+      api("/draw/caption", { text: t, rank: r }).then((c) => { if (alive && my === anim) $("[data-cap]", root).innerHTML = `<b>The AI says:</b> “${esc(c.caption)}”`; }).catch(() => $("[data-cap]", root)?.remove());
     } catch (e) { if (alive) setAI(root, "loi", `<span>${esc(e.message)}</span>`, true); }
   }
   $("[data-form]", root).onsubmit = (e) => { e.preventDefault(); const t = $("#what", root).value.trim(); if (t) draw(t, 0); else $("#what", root).focus(); };
@@ -795,28 +804,28 @@ function aiDraw(root) {
   return () => { alive = false; };
 }
 
-/* ---------------------------------------------------------------- AI nghĩ */
+/* --------------------------------------------------------------- AI thinks */
 function replayScreen(root) {
-  root.innerHTML = `${topbar("#/ai-nghi")}<main class="wrap">
-  <div class="page-title"><h1>Xem AI nghĩ</h1><p class="muted">Phát lại một bức vẽ thật theo đúng thứ tự người ta vẽ, và xem AI đổi ý.</p></div>
+  root.innerHTML = `${topbar("#/ai-thinks")}<main class="wrap">
+  <div class="page-title"><h1>Watch the AI think</h1><p class="muted">Replay a real drawing in the order it was drawn and watch the AI change its mind.</p></div>
   <div class="grid2">
-    <div class="pad-col">${canvasHtml("Tranh đang phát lại")}</div>
+    <div class="pad-col">${canvasHtml("Drawing being replayed")}</div>
     <div style="display:grid;gap:18px;min-width:0">
-      ${aiCol("cho", "<span>Chọn một từ rồi bấm Phát nhé.</span>", "", "compact")}
+      ${aiCol("cho", "<span>Pick a word and press Play.</span>", "", "compact")}
       <section class="sheet panel">
-        <form class="field" data-form><label for="pick">Chọn từ (để trống là ngẫu nhiên)</label>
-          <div class="row"><input id="pick" class="input" list="words" placeholder="ví dụ: cat (con mèo)" autocomplete="off"><button class="btn primary" type="submit">${icon("play")}Phát</button></div></form>
-        <datalist id="words">${META.words.map((w) => `<option value="${esc(w.en)} (${esc(w.vi)})">`).join("")}</datalist>
+        <form class="field" data-form><label for="pick">Pick a word (empty for random)</label>
+          <div class="row"><input id="pick" class="input" list="words" placeholder="for example: cat" autocomplete="off"><button class="btn primary" type="submit">${icon("play")}Play</button></div></form>
+        <datalist id="words">${META.words.map((w) => `<option value="${esc(w.en)}">`).join("")}</datalist>
         <p class="note" data-status></p>
       </section>
-      <section class="sheet alt guesses" data-bars>${barsHtml([], null, "AI đoán")}</section>
+      <section class="sheet alt guesses" data-bars>${barsHtml([], null, "AI guesses")}</section>
     </div>
   </div></main>`;
   let alive = true, anim = 0;
-  const pad = new Pad($("[data-pad]", root), { readonly: true, hint: "Bấm Phát để xem" });
+  const pad = new Pad($("[data-pad]", root), { readonly: true, hint: "Press Play to watch" });
   async function go(text) {
     const my = ++anim;
-    setAI(root, "nghi", "<span>Để mình lấy một bức vẽ…</span>");
+    setAI(root, "nghi", "<span>Fetching a drawing…</span>");
     try {
       const d = await api("/replay", { word: text.split(" (")[0] });
       if (!alive || my !== anim) return;
@@ -834,7 +843,7 @@ function replayScreen(root) {
             $("[data-bars]", root).innerHTML = barsHtml(fr.guesses, word);
             const [face, html] = readGuesses(fr.guesses, word); setAI(root, face, html);
             const right = d.first_right != null && fr.fraction >= d.first_right;
-            $("[data-status]", root).innerHTML = `${fr.fraction >= 1 ? "Vẽ xong" : "Đang vẽ"} <b>${esc(word)}</b> (${esc(d.word.vi)})${fr.fraction >= 1 ? "." : `: ${num(fr.fraction * 100)}% mực.`}${right ? ` AI đoán đúng từ <b>${num(d.first_right * 100)}%</b> mực.` : ""}`;
+            $("[data-status]", root).innerHTML = `${fr.fraction >= 1 ? "Finished drawing" : "Drawing"} <b>${esc(word)}</b>${fr.fraction >= 1 ? "." : `: ${num(fr.fraction * 100)}% of the ink.`}${right ? ` The AI was right from <b>${num(d.first_right * 100)}%</b> of the ink.` : ""}`;
           }
           if (f < 1) requestAnimationFrame(step); else done();
         };
@@ -842,8 +851,8 @@ function replayScreen(root) {
       });
       if (!alive || my !== anim) return;
       if (d.first_right == null) {
-        setAI(root, "buon", `<span>Mình không đoán ra <b>${esc(d.word.vi)}</b>…</span>`);
-        $("[data-status]", root).innerHTML = `AI không đoán ra <b>${esc(word)}</b> (${esc(d.word.vi)}) trong bức này. Bấm Phát để xem bức khác.`;
+        setAI(root, "buon", `<span>I could not guess <b>${esc(d.word.en)}</b>…</span>`);
+        $("[data-status]", root).innerHTML = `The AI did not guess <b>${esc(word)}</b> in this drawing. Press Play to see another.`;
       }
     } catch (e) { if (alive) setAI(root, "loi", `<span>${esc(e.message)}</span>`, true); }
   }
@@ -851,15 +860,15 @@ function replayScreen(root) {
   return () => { alive = false; };
 }
 
-/* ---------------------------------------------------------------- điều hướng */
-const ROUTES = { "tai-khoan": [account, "Tài khoản"], "": [home, "Vẽ đi, AI đoán!"], choi: [play, "Đang chơi"], "ket-qua": [over, "Kết quả"], "tu-do": [free, "Vẽ tự do"], "ai-ve": [aiDraw, "AI vẽ hộ"], "ai-nghi": [replayScreen, "Xem AI nghĩ"] };
+/* ------------------------------------------------------------------ router */
+const ROUTES = { account: [account, "Account"], "": [home, "You draw, AI guesses!"], play: [play, "Playing"], result: [over, "Result"], free: [free, "Free draw"], "ai-draws": [aiDraw, "AI draws"], "ai-thinks": [replayScreen, "Watch the AI think"] };
 const app = $("#app");
 let cleanup = null;
 function route() {
   cleanup?.(); cleanup = null;
   const key = location.hash.replace(/^#\/?/, "").split("?")[0];
   const [screen, title] = ROUTES[key] || ROUTES[""];
-  SKIN = { "tu-do": "bong", "ai-ve": "co", "ai-nghi": "lup" }[key] || "tictac";
+  SKIN = { free: "bong", "ai-draws": "co", "ai-thinks": "lup" }[key] || "tictac";
   document.title = `${title} · DoodleMind`;
   app.innerHTML = "";
   cleanup = screen(app) || null;

@@ -76,7 +76,7 @@ def main():
         browser = p.chromium.launch(channel="chrome")  # the installed Google Chrome
         page = browser.new_page(viewport={"width": 1400, "height": 1000})
         page.goto(URL)
-        page.get_by_role("tab", name=re.compile("Vẽ tự do")).click()
+        page.get_by_role("tab", name=re.compile("Free drawing")).click()
         canvas = page.locator("#free_pad canvas").last
         canvas.wait_for()
         page.wait_for_timeout(1500)

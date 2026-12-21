@@ -1,6 +1,6 @@
 """The DoodleMind game: rules, scores and the JSON API used by the web page in web/.
 
-Rules of "Vẽ liên hoàn" (one run):
+Rules of the challenge (one run):
   * You start with 3 hearts. Words come one after another, easy ones first.
   * The AI must name your word (its first guess) before the clock runs out.
     The clock starts at 20 s and loses 1 s for every word you have solved, down to 10 s.
@@ -91,7 +91,7 @@ def decode(data_url):
             raise ValueError("image too large")
         rgba = np.asarray(im.convert("RGBA"))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(400, "Ảnh vẽ không đọc được.") from e
+        raise HTTPException(400, "Could not read the drawing.") from e
     return from_canvas(rgba)
 
 
@@ -254,7 +254,7 @@ RUNS: dict[str, Run] = {}
 def get_run(run_id):
     run = RUNS.get(run_id)
     if run is None:
-        raise HTTPException(404, "Ván này đã hết hạn. Bấm Chơi lại nhé.")
+        raise HTTPException(404, "This run has expired. Press Play again.")
     return run
 
 
@@ -330,7 +330,7 @@ def new_run(body: NewRun, authorization: str = Header(default="")):
     if not player:
         player = clean_name(body.player) or GUEST
         if is_taken(player):
-            raise HTTPException(409, "Tên này thuộc một tài khoản. Đăng nhập để chơi bằng tên này, hoặc chọn tên khác.")
+            raise HTTPException(409, "This name belongs to an account. Sign in to play under it, or pick another name.")
     run = Run(player)
     RUNS[run.id] = run
     with run.lock:
@@ -473,7 +473,7 @@ def free_guess(body: FreeGuess):
 def free_caption(body: Canvas):
     image = decode(body.image)
     if image is None:
-        raise HTTPException(400, "Vẽ gì đó trước đã nhé.")
+        raise HTTPException(400, "Draw something first.")
     with MODEL:
         cap = vlm.captioner()
         a, b = cap.caption([image], prompt="a drawing of")[0], cap.caption([image])[0]
@@ -485,7 +485,7 @@ def free_ask(body: Ask):
     image = decode(body.image)
     question = body.question.strip()[:200]
     if image is None or not question:
-        raise HTTPException(400, "Vẽ gì đó và gõ câu hỏi nhé.")
+        raise HTTPException(400, "Draw something and type a question.")
     with MODEL:
         answer = vlm.vqa().answer(image, question)
     return {"question": question, "answer": answer}
@@ -495,7 +495,7 @@ def free_ask(body: Ask):
 def free_explain(body: Canvas):
     image = decode(body.image)
     if image is None:
-        raise HTTPException(400, "Vẽ gì đó trước đã nhé.")
+        raise HTTPException(400, "Draw something first.")
     with MODEL:
         word = next(iter(game_guesser().guess(image, k=1)))
         words, maps = vlm.matcher().heatmap(image, f"a drawing of a {word}")
@@ -513,7 +513,7 @@ def ai_draw(body: DrawAsk):
     (text-to-image retrieval); the page redraws it stroke by stroke."""
     text = body.text.strip()[:60]
     if not text:
-        raise HTTPException(400, "Gõ tên một con vật hay đồ vật nhé.")
+        raise HTTPException(400, "Type the name of an animal or a thing.")
     word = EN.get(text.lower(), text)
     with MODEL:
         found = find_drawings(word, k=5)

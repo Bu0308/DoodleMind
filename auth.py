@@ -23,7 +23,7 @@ USERS = DATA / "users.json"
 SECRET = DATA / "secret.key"
 ITERATIONS = 200_000
 TOKEN_DAYS = 30
-GUEST = "Ẩn danh"
+GUEST = "Anonymous"
 LOCK = threading.Lock()
 
 auth = APIRouter(prefix="/api/auth")
@@ -103,15 +103,15 @@ def reply(record):
 def signup(body: Credentials):
     name = clean_name(body.name)
     if len(name) < 2:
-        raise HTTPException(400, "Tên cần ít nhất 2 ký tự.")
+        raise HTTPException(400, "The name needs at least 2 characters.")
     if key(name) == key(GUEST):
-        raise HTTPException(400, "Chọn một tên khác nhé.")
+        raise HTTPException(400, "Please pick another name.")
     if len(body.password) < 6:
-        raise HTTPException(400, "Mật khẩu cần ít nhất 6 ký tự.")
+        raise HTTPException(400, "The password needs at least 6 characters.")
     with LOCK:
         users = read_users()
         if key(name) in users:
-            raise HTTPException(409, "Tên này đã có người đăng ký. Chọn tên khác hoặc đăng nhập.")
+            raise HTTPException(409, "This name is already registered. Pick another name or sign in.")
         salt = secrets.token_bytes(16)
         record = {"name": name, "salt": salt.hex(), "hash": hash_password(body.password, salt), "created": int(time.time())}
         users[key(name)] = record
@@ -126,7 +126,7 @@ def login(body: Credentials):
     record = read_users().get(key(body.name))
     if not record or not hmac.compare_digest(record["hash"], hash_password(body.password, bytes.fromhex(record["salt"]))):
         time.sleep(0.4)  # slows down password guessing
-        raise HTTPException(401, "Sai tên hoặc mật khẩu.")
+        raise HTTPException(401, "Wrong name or password.")
     return reply(record)
 
 
@@ -134,5 +134,5 @@ def login(body: Credentials):
 def me(authorization: str = Header(default="")):
     name = account_from(authorization)
     if not name:
-        raise HTTPException(401, "Phiên đăng nhập đã hết hạn.")
+        raise HTTPException(401, "Your session has expired.")
     return {"name": name}

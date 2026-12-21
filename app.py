@@ -53,7 +53,7 @@ def sketchpad(label, height=470, elem_id=None):
 
 def new_round(player, level, board):
     word = random.choice(DECK[level])
-    state = {"word": word, "start": time.time(), "done": False, "player": player or "Ẩn danh", "level": level}
+    state = {"word": word, "start": time.time(), "done": False, "player": player or "Anonymous", "level": level}
     card = f"## Draw: **{word}**\n<span class='en'>({VI[word]})</span>"
     return state, card, f"## ⏱ {ROUND_SECONDS}", None, {}, "🤖 I am waiting for you to draw…", "", board
 

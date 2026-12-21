@@ -1,11 +1,14 @@
 {
-  "name": "DoodleMind: vẽ đi, AI đoán",
+  "name": "DoodleMind: you draw, AI guesses",
   "short_name": "DoodleMind",
-  "lang": "vi",
+  "lang": "en",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fbf7ee",
   "theme_color": "#fbf7ee",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }

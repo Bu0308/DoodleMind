@@ -5,7 +5,7 @@ Decisions for the game page (`web/`). Change them here first, then in the code.
 ## Style
 
 - Doodle: squared paper background, hand-drawn uneven borders (`--wob`), hard sticker shadow (`--pop`), handwritten fonts.
-- Fonts: **Mali** for headings and numbers, **Patrick Hand** for text (both with Vietnamese). Stored in `web/fonts/` so the page works offline.
+- Fonts: **Mali** for headings and numbers, **Patrick Hand** for text (both also cover Vietnamese). Stored in `web/fonts/` so the page works offline.
 - Colours (`web/app.css`, `:root`):
   - `--primary` #e8590c: the DoodleMind orange (main button, timer, score bonus).
   - `--ai` #3b5bdb: blue ink, used only for the AI's words (thought bubble, quotes).
@@ -13,13 +13,14 @@ Decisions for the game page (`web/`). Change them here first, then in the code.
   - `--hl` #ffe08a: highlighter (active tab, selected tool).
   - `--ok` / `--bad`: right / wrong stamps.
 - Icons: Lucide (`web/icons.js`, only the ones used).
+- Logo: an orange robot with a light-bulb idea. `figures/logo.png` is the full logo (README), `web/mark.png` the robot head in the top bar, `web/icon-192.png` and `web/icon-512.png` the app icons.
 - No dark mode.
-- All text is Vietnamese. The word to draw is shown in English with Vietnamese in brackets, so children learn the English word.
+- All text is English. The game still accepts Vietnamese words where players type (AI draws, the label list in Free draw).
 
 ## Screens (chosen layout "D")
 
 - **Home**: a notebook with two pages.
-  - Left page: name, personal best, "Chơi ngay" (or Space).
+  - Left page: name, personal best, "Play now" (or Space).
   - Right page: rules and leaderboard.
   - The four modes are tabs on the notebook's edge; under 900 px they move to a bottom bar.
 - **Playing**: word card and timer on top, canvas on the left, the AI on the right.
@@ -27,24 +28,26 @@ Decisions for the game page (`web/`). Change them here first, then in the code.
   - On phones the robot sits beside the bubble above the canvas, and the whole screen fits without scrolling at 375 × 812.
 - **Result**:
   - Left: the run's drawings, stretched to the height of the right column.
-  - Right: result card (stamp, points, words solved, best streak, BLIP's caption of the fastest drawing, "Chơi lại") and the leaderboard.
+  - Right: result card (stamp, points, words solved, best streak, BLIP's caption of the fastest drawing, "Play again") and the leaderboard.
   - The name is asked once on the home page, not again here.
 - **Free drawing / AI draws / Replay**: canvas on the left. On the right, a compact robot plus panels. These modes show the percentages, because exploring the model is their point.
 
 ## The robot
 
-One face for each moment; the numbers come from CLIP's first guess:
+Drawn like the logo: thick ink outline, a solid coloured head, a cream screen for a face and solid oval eyes. Each mode has its own robot: Challenge is the orange logo robot with a stopwatch, Free draw a blue round head with a crayon, AI draws a green painter with a beret and brush, AI thinks a purple TV head with a magnifier.
+
+One face for each moment (the face names are the code's keys); the numbers come from CLIP's first guess:
 
 | Face | When | Bubble |
 |---|---|---|
-| cho | no ink yet | "Đang chờ bạn vẽ…" |
-| boi-roi | first guess < 25 % | "Hmm… X à?" |
-| nghi | < 50 % | "Hmm… X? Hay là Y nhỉ?" |
-| sap-ra | ≥ 50 % | "À! Hình như là X…" |
-| vui | right word (or ≥ 80 % in free drawing) | "X! Đúng chưa nè?" |
-| buon | time up or skipped | "Chịu thua rồi…" |
-| ngu | waking up | "Đang thức dậy…" |
-| loi | network or model error | error text and "Thử lại" |
+| cho | no ink yet | "Waiting for you to draw…" |
+| boi-roi | first guess < 25 % | "Hmm… X?" |
+| nghi | < 50 % | "Hmm… X? Or maybe Y?" |
+| sap-ra | ≥ 50 % | "Oh! Looks like X…" |
+| vui | right word (or ≥ 80 % in free drawing) | "X! Did I get it?" |
+| buon | time up or skipped | "I give up…" |
+| ngu | waking up | "Waking up…" |
+| loi | network or model error | error text and "Try again" |
 
 ## Game rules ("why it is fun")
 
@@ -60,10 +63,10 @@ Inspired by one-button arcade games: start in one tap, short rounds, a single nu
 
 ## Added after the first build
 
-- **Free drawing** fits one screen: guesses, a "Hỏi thêm AI" panel (describe, where does the AI look, ask in English) and options folded away. The AI answers in its own bubble; the heatmap is a picture in the bubble, not on the canvas.
-- **Accounts** are optional (`#/tai-khoan`). Without one, players type a name as before. With one, the name is theirs; a guest who types it gets a message with "Đăng nhập" and "Đổi tên".
-- **Start of a run**: the first time, a three-line how-to over the canvas and "Sẵn sàng!"; then always a 3-2-1 countdown.
+- **Free drawing** fits one screen: guesses, an "Ask the AI" panel (describe, where does the AI look, ask in English) and options folded away. The AI answers in its own bubble; the heatmap is a picture in the bubble, not on the canvas.
+- **Accounts** are optional (`#/account`). Without one, players type a name as before. With one, the name is theirs; a guest who types it gets a message with "Sign in" and "Change name".
+- **Start of a run**: the first time, a three-line how-to over the canvas and "Ready!"; then always a 3-2-1 countdown.
 - **During a run**: a toast and fanfare when the score passes the player's record; a short vibration on phones for right and wrong.
 - **Leaving a run** counts as ending it: the score is saved.
-- **Result**: "Khoe điểm" shares on phones and copies on computers.
+- **Result**: "Share score" shares on phones and copies on computers.
 - **Leaderboard**: runs with 0 points are not listed; accounts carry a small person icon.
