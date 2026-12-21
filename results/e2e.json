@@ -1,0 +1,308 @@
+{
+ "n": 60,
+ "through the app (canvas + clean-up), top-1": 38.3,
+ "rendered directly, top-1": 45.0,
+ "same first guess both ways": 53.3,
+ "cases": [
+  {
+   "word": "knee",
+   "app": "leg",
+   "direct": "knee"
+  },
+  {
+   "word": "cloud",
+   "app": "cloud",
+   "direct": "cloud"
+  },
+  {
+   "word": "ocean",
+   "app": "ocean",
+   "direct": "ocean"
+  },
+  {
+   "word": "washing machine",
+   "app": "stove",
+   "direct": "stove"
+  },
+  {
+   "word": "bathtub",
+   "app": "chair",
+   "direct": "toilet"
+  },
+  {
+   "word": "blueberry",
+   "app": "blueberry",
+   "direct": "blueberry"
+  },
+  {
+   "word": "snowflake",
+   "app": "snowflake",
+   "direct": "snowflake"
+  },
+  {
+   "word": "bucket",
+   "app": "bucket",
+   "direct": "bucket"
+  },
+  {
+   "word": "microphone",
+   "app": "ice cream",
+   "direct": "ice cream"
+  },
+  {
+   "word": "sun",
+   "app": "sun",
+   "direct": "sun"
+  },
+  {
+   "word": "bee",
+   "app": "cello",
+   "direct": "grapes"
+  },
+  {
+   "word": "see saw",
+   "app": "squiggle",
+   "direct": "see saw"
+  },
+  {
+   "word": "eye",
+   "app": "shoe",
+   "direct": "aircraft carrier"
+  },
+  {
+   "word": "baseball",
+   "app": "helmet",
+   "direct": "baseball"
+  },
+  {
+   "word": "bread",
+   "app": "underwear",
+   "direct": "underwear"
+  },
+  {
+   "word": "piano",
+   "app": "piano",
+   "direct": "bed"
+  },
+  {
+   "word": "parachute",
+   "app": "parachute",
+   "direct": "parachute"
+  },
+  {
+   "word": "birthday cake",
+   "app": "rhinoceros",
+   "direct": "castle"
+  },
+  {
+   "word": "floor lamp",
+   "app": "umbrella",
+   "direct": "umbrella"
+  },
+  {
+   "word": "broccoli",
+   "app": "tree",
+   "direct": "hand"
+  },
+  {
+   "word": "square",
+   "app": "square",
+   "direct": "square"
+  },
+  {
+   "word": "peanut",
+   "app": "peanut",
+   "direct": "peanut"
+  },
+  {
+   "word": "belt",
+   "app": "rifle",
+   "direct": "rifle"
+  },
+  {
+   "word": "stethoscope",
+   "app": "beach",
+   "direct": "passport"
+  },
+  {
+   "word": "canoe",
+   "app": "banana",
+   "direct": "canoe"
+  },
+  {
+   "word": "fence",
+   "app": "airplane",
+   "direct": "knife"
+  },
+  {
+   "word": "train",
+   "app": "coffee cup",
+   "direct": "binoculars"
+  },
+  {
+   "word": "traffic light",
+   "app": "spreadsheet",
+   "direct": "mailbox"
+  },
+  {
+   "word": "bench",
+   "app": "eraser",
+   "direct": "megaphone"
+  },
+  {
+   "word": "string bean",
+   "app": "boomerang",
+   "direct": "hockey stick"
+  },
+  {
+   "word": "swan",
+   "app": "swan",
+   "direct": "swan"
+  },
+  {
+   "word": "octagon",
+   "app": "helmet",
+   "direct": "octagon"
+  },
+  {
+   "word": "beach",
+   "app": "toothbrush",
+   "direct": "squiggle"
+  },
+  {
+   "word": "feather",
+   "app": "nail",
+   "direct": "nail"
+  },
+  {
+   "word": "bat",
+   "app": "airplane",
+   "direct": "airplane"
+  },
+  {
+   "word": "stairs",
+   "app": "zigzag",
+   "direct": "picture frame"
+  },
+  {
+   "word": "ceiling fan",
+   "app": "finger",
+   "direct": "finger"
+  },
+  {
+   "word": "hockey puck",
+   "app": "hockey puck",
+   "direct": "hockey puck"
+  },
+  {
+   "word": "church",
+   "app": "church",
+   "direct": "church"
+  },
+  {
+   "word": "soccer ball",
+   "app": "soccer ball",
+   "direct": "soccer ball"
+  },
+  {
+   "word": "campfire",
+   "app": "snake",
+   "direct": "snake"
+  },
+  {
+   "word": "stove",
+   "app": "stove",
+   "direct": "stove"
+  },
+  {
+   "word": "house plant",
+   "app": "house plant",
+   "direct": "house plant"
+  },
+  {
+   "word": "star",
+   "app": "",
+   "direct": "star"
+  },
+  {
+   "word": "dishwasher",
+   "app": "dishwasher",
+   "direct": "dishwasher"
+  },
+  {
+   "word": "butterfly",
+   "app": "butterfly",
+   "direct": "butterfly"
+  },
+  {
+   "word": "suitcase",
+   "app": "square",
+   "direct": "square"
+  },
+  {
+   "word": "trumpet",
+   "app": "key",
+   "direct": "baseball bat"
+  },
+  {
+   "word": "donut",
+   "app": "donut",
+   "direct": "donut"
+  },
+  {
+   "word": "moon",
+   "app": "banana",
+   "direct": "boomerang"
+  },
+  {
+   "word": "bulldozer",
+   "app": "shoe",
+   "direct": "laptop"
+  },
+  {
+   "word": "spoon",
+   "app": "spoon",
+   "direct": "baseball bat"
+  },
+  {
+   "word": "bicycle",
+   "app": "bicycle",
+   "direct": "bicycle"
+  },
+  {
+   "word": "stereo",
+   "app": "toaster",
+   "direct": "radio"
+  },
+  {
+   "word": "tooth",
+   "app": "scissors",
+   "direct": "boomerang"
+  },
+  {
+   "word": "elbow",
+   "app": "line",
+   "direct": "line"
+  },
+  {
+   "word": "school bus",
+   "app": "car",
+   "direct": "pickup truck"
+  },
+  {
+   "word": "snake",
+   "app": "snake",
+   "direct": "snake"
+  },
+  {
+   "word": "pear",
+   "app": "pear",
+   "direct": "pear"
+  },
+  {
+   "word": "jacket",
+   "app": "hourglass",
+   "direct": "finger"
+  }
+ ]
+}

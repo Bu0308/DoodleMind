@@ -1,0 +1,302 @@
+[
+ {
+  "word": "knee",
+  "guess": "leg",
+  "label_text": "CLIP đoán\ncái chân (leg)\ncái chân (leg)\n57%\nđầu gối (knee)\n37%\ngậy khúc côn cầu (hockey stick)\n5%\ngậy đánh golf (golf club)\n1%\ncái boomerang (boomerang)\n0%"
+ },
+ {
+  "word": "cloud",
+  "guess": "cloud",
+  "label_text": "CLIP đoán\nđám mây (cloud)\nđám mây (cloud)\n100%\nbụi cây (bush)\n0%\ncon cừu (sheep)\n0%\ncon gấu (bear)\n0%\nbàn chân (foot)\n0%"
+ },
+ {
+  "word": "ocean",
+  "guess": "ocean",
+  "label_text": "CLIP đoán\nđại dương (ocean)\nđại dương (ocean)\n68%\ndòng sông (river)\n32%\nbãi cỏ (grass)\n0%\nVạn Lý Trường Thành (The Great Wall of China)\n0%\nria mép (moustache)\n0%"
+ },
+ {
+  "word": "washing machine",
+  "guess": "stove",
+  "label_text": "CLIP đoán\nbếp ga (stove)\nbếp ga (stove)\n57%\nmáy nướng bánh mì (toaster)\n17%\nthùng đá (cooler)\n11%\nmáy giặt (washing machine)\n4%\nlò vi sóng (microwave)\n3%"
+ },
+ {
+  "word": "bathtub",
+  "guess": "chair",
+  "label_text": "CLIP đoán\ncái ghế (chair)\ncái ghế (chair)\n100%\ncái giường (bed)\n0%\nghế sofa (couch)\n0%\nbồn tắm (bathtub)\n0%\ncái bàn (table)\n0%"
+ },
+ {
+  "word": "blueberry",
+  "guess": "blueberry",
+  "label_text": "CLIP đoán\nquả việt quất (blueberry)\nquả việt quất (blueberry)\n79%\nrâu dê (goatee)\n15%\nkhuôn mặt (face)\n4%\ncủ hành (onion)\n1%\nquả dâu tây (strawberry)\n1%"
+ },
+ {
+  "word": "snowflake",
+  "guess": "snowflake",
+  "label_text": "CLIP đoán\nbông tuyết (snowflake)\nbông tuyết (snowflake)\n100%\nquạt trần (ceiling fan)\n0%\nđèn chùm (chandelier)\n0%\ncối xay gió (windmill)\n0%\ncây dừa (palm tree)\n0%"
+ },
+ {
+  "word": "bucket",
+  "guess": "bucket",
+  "label_text": "CLIP đoán\ncái xô (bucket)\ncái xô (bucket)\n90%\nthùng sơn (paint can)\n5%\ncái cốc (cup)\n4%\ncốc cà phê (coffee cup)\n2%\nmáy rửa bát (dishwasher)\n0%"
+ },
+ {
+  "word": "microphone",
+  "guess": "ice cream",
+  "label_text": "CLIP đoán\nkem ốc quế (ice cream)\nkem ốc quế (ice cream)\n100%\nkem que (popsicle)\n0%\nbánh pizza (pizza)\n0%\nmicro (microphone)\n0%\nbánh quy (cookie)\n0%"
+ },
+ {
+  "word": "sun",
+  "guess": "sun",
+  "label_text": "CLIP đoán\nmặt trời (sun)\nmặt trời (sun)\n100%\nmặt cười (smiley face)\n0%\nbóng đèn (light bulb)\n0%\nkhinh khí cầu (hot air balloon)\n0%\ncái quạt (fan)\n0%"
+ },
+ {
+  "word": "bee",
+  "guess": "cello",
+  "label_text": "CLIP đoán\nđàn cello (cello)\nđàn cello (cello)\n71%\nkèn trumpet (trumpet)\n12%\nnét nguệch ngoạc (squiggle)\n11%\nchùm nho (grapes)\n2%\ncái quạt (fan)\n1%"
+ },
+ {
+  "word": "see saw",
+  "guess": "squiggle",
+  "label_text": "CLIP đoán\nnét nguệch ngoạc (squiggle)\nnét nguệch ngoạc (squiggle)\n38%\nđường zigzag (zigzag)\n21%\ngậy khúc côn cầu (hockey stick)\n17%\ncái boomerang (boomerang)\n12%\ncây đinh (nail)\n5%"
+ },
+ {
+  "word": "eye",
+  "guess": "shoe",
+  "label_text": "CLIP đoán\nchiếc giày (shoe)\nchiếc giày (shoe)\n84%\nca nô (speedboat)\n6%\ntàu ngầm (submarine)\n5%\ntàu sân bay (aircraft carrier)\n4%\ntrực thăng (helicopter)\n0%"
+ },
+ {
+  "word": "baseball",
+  "guess": "helmet",
+  "label_text": "CLIP đoán\nmũ bảo hiểm (helmet)\nmũ bảo hiểm (helmet)\n25%\nquả việt quất (blueberry)\n21%\nquả bóng đá (soccer ball)\n13%\nvòng tay (bracelet)\n6%\nbộ râu (beard)\n6%"
+ },
+ {
+  "word": "bread",
+  "guess": "underwear",
+  "label_text": "CLIP đoán\nquần lót (underwear)\nquần lót (underwear)\n99%\ncái boomerang (boomerang)\n1%\ncái đe (anvil)\n0%\ncây đinh (nail)\n0%\nmáy khoan (drill)\n0%"
+ },
+ {
+  "word": "piano",
+  "guess": "piano",
+  "label_text": "CLIP đoán\nđàn piano (piano)\nđàn piano (piano)\n55%\ncái giường (bed)\n42%\ncái giỏ (basket)\n1%\ncái bàn (table)\n0%\nván nhảy cầu (diving board)\n0%"
+ },
+ {
+  "word": "parachute",
+  "guess": "parachute",
+  "label_text": "CLIP đoán\ndù nhảy (parachute)\ndù nhảy (parachute)\n100%\ncái ô (umbrella)\n0%\ntrực thăng (helicopter)\n0%\nquạt trần (ceiling fan)\n0%\nđĩa bay (flying saucer)\n0%"
+ },
+ {
+  "word": "birthday cake",
+  "guess": "rhinoceros",
+  "label_text": "CLIP đoán\ntê giác (rhinoceros)\ntê giác (rhinoceros)\n92%\ncá voi (whale)\n8%\ncon bò (cow)\n0%\ncon heo (pig)\n0%\ncon chó (dog)\n0%"
+ },
+ {
+  "word": "floor lamp",
+  "guess": "umbrella",
+  "label_text": "CLIP đoán\ncái ô (umbrella)\ncái ô (umbrella)\n100%\nđèn cây (floor lamp)\n0%\ncái rìu (axe)\n0%\nthanh kiếm (sword)\n0%\nđồng hồ cát (hourglass)\n0%"
+ },
+ {
+  "word": "broccoli",
+  "guess": "tree",
+  "label_text": "CLIP đoán\ncái cây (tree)\ncái cây (tree)\n76%\nbông cải xanh (broccoli)\n24%\ncây dừa (palm tree)\n0%\nbụi cây (bush)\n0%\ncây xương rồng (cactus)\n0%"
+ },
+ {
+  "word": "square",
+  "guess": "square",
+  "label_text": "CLIP đoán\nhình vuông (square)\nhình vuông (square)\n81%\nkhung ảnh (picture frame)\n13%\ncái gối (pillow)\n6%\ncánh cửa (door)\n0%\nquần đùi (shorts)\n0%"
+ },
+ {
+  "word": "peanut",
+  "guess": "peanut",
+  "label_text": "CLIP đoán\ncủ lạc (peanut)\ncủ lạc (peanut)\n100%\ncái tai (ear)\n0%\nquả lê (pear)\n0%\ncái mũi (nose)\n0%\nngười tuyết (snowman)\n0%"
+ },
+ {
+  "word": "belt",
+  "guess": "rifle",
+  "label_text": "CLIP đoán\nkhẩu súng trường (rifle)\nkhẩu súng trường (rifle)\n80%\nbàn chải đánh răng (toothbrush)\n15%\nđường thẳng (line)\n3%\nbãi biển (beach)\n0%\nđậu que (string bean)\n0%"
+ },
+ {
+  "word": "stethoscope",
+  "guess": "beach",
+  "label_text": "CLIP đoán\nbãi biển (beach)\nbãi biển (beach)\n49%\nbãi cỏ (grass)\n37%\nbàn chải đánh răng (toothbrush)\n8%\nhộ chiếu (passport)\n5%\nbảng tính (spreadsheet)\n0%"
+ },
+ {
+  "word": "canoe",
+  "guess": "banana",
+  "label_text": "CLIP đoán\nquả chuối (banana)\nquả chuối (banana)\n70%\nxuồng (canoe)\n25%\ncái miệng (mouth)\n3%\nquả dưa hấu (watermelon)\n2%\nria mép (moustache)\n0%"
+ },
+ {
+  "word": "fence",
+  "guess": "airplane",
+  "label_text": "CLIP đoán\nmáy bay (airplane)\nmáy bay (airplane)\n36%\nbút sáp màu (crayon)\n33%\ncái kìm (pliers)\n11%\nbút chì (pencil)\n4%\nthanh kiếm (sword)\n4%"
+ },
+ {
+  "word": "train",
+  "guess": "coffee cup",
+  "label_text": "CLIP đoán\ncốc cà phê (coffee cup)\ncốc cà phê (coffee cup)\n83%\nấm trà (teapot)\n5%\ncái cốc (cup)\n4%\ncốc có quai (mug)\n3%\nống nhòm (binoculars)\n2%"
+ },
+ {
+  "word": "traffic light",
+  "guess": "spreadsheet",
+  "label_text": "CLIP đoán\nbảng tính (spreadsheet)\nbảng tính (spreadsheet)\n73%\nđiện thoại di động (cell phone)\n17%\nđồng hồ cát (hourglass)\n4%\nhộ chiếu (passport)\n3%\nđường zigzag (zigzag)\n1%"
+ },
+ {
+  "word": "bench",
+  "guess": "eraser",
+  "label_text": "CLIP đoán\ncục tẩy (eraser)\ncục tẩy (eraser)\n33%\nmáy tính xách tay (laptop)\n24%\ncái gối (pillow)\n14%\ncái boomerang (boomerang)\n8%\nbút lông (marker)\n8%"
+ },
+ {
+  "word": "string bean",
+  "guess": "boomerang",
+  "label_text": "CLIP đoán\ncái boomerang (boomerang)\ncái boomerang (boomerang)\n87%\ngậy khúc côn cầu (hockey stick)\n7%\nđậu que (string bean)\n4%\ngậy bóng chày (baseball bat)\n1%\ngậy đánh golf (golf club)\n0%"
+ },
+ {
+  "word": "swan",
+  "guess": "swan",
+  "label_text": "CLIP đoán\nthiên nga (swan)\nthiên nga (swan)\n100%\ncon vịt (duck)\n0%\nchim hồng hạc (flamingo)\n0%\ncon chim (bird)\n0%\ncon sóc (squirrel)\n0%"
+ },
+ {
+  "word": "octagon",
+  "guess": "helmet",
+  "label_text": "CLIP đoán\nmũ bảo hiểm (helmet)\nmũ bảo hiểm (helmet)\n62%\ncái tai (ear)\n12%\ncái boomerang (boomerang)\n7%\ncây đinh (nail)\n3%\nvòng tay (bracelet)\n3%"
+ },
+ {
+  "word": "beach",
+  "guess": "toothbrush",
+  "label_text": "CLIP đoán\nbàn chải đánh răng (toothbrush)\nbàn chải đánh răng (toothbrush)\n42%\nnét nguệch ngoạc (squiggle)\n18%\nbãi cỏ (grass)\n9%\nbụi cây (bush)\n6%\nbút lông (marker)\n4%"
+ },
+ {
+  "word": "feather",
+  "guess": "nail",
+  "label_text": "CLIP đoán\ncây đinh (nail)\ncây đinh (nail)\n44%\nlông vũ (feather)\n40%\nbàn chải đánh răng (toothbrush)\n4%\ncái kìm (pliers)\n3%\nchiếc lá (leaf)\n2%"
+ },
+ {
+  "word": "bat",
+  "guess": "airplane",
+  "label_text": "CLIP đoán\nmáy bay (airplane)\nmáy bay (airplane)\n99%\ncon dơi (bat)\n1%\ncon bướm (butterfly)\n0%\nchiếc lá (leaf)\n0%\ncái kéo (scissors)\n0%"
+ },
+ {
+  "word": "stairs",
+  "guess": "zigzag",
+  "label_text": "CLIP đoán\nđường zigzag (zigzag)\nđường zigzag (zigzag)\n99%\ncái thang (ladder)\n1%\nđèn chùm (chandelier)\n0%\nbãi cỏ (grass)\n0%\nnét nguệch ngoạc (squiggle)\n0%"
+ },
+ {
+  "word": "ceiling fan",
+  "guess": "finger",
+  "label_text": "CLIP đoán\nngón tay (finger)\nngón tay (finger)\n99%\ncánh tay (arm)\n1%\nngón chân (toe)\n0%\nbàn chân (foot)\n0%\ncái kìm (pliers)\n0%"
+ },
+ {
+  "word": "hockey puck",
+  "guess": "hockey puck",
+  "label_text": "CLIP đoán\nbóng khúc côn cầu (hockey puck)\nbóng khúc côn cầu (hockey puck)\n97%\nmũ bảo hiểm (helmet)\n1%\nđĩa bay (flying saucer)\n1%\nổ bánh mì (bread)\n1%\nnắp chai (bottlecap)\n0%"
+ },
+ {
+  "word": "church",
+  "guess": "church",
+  "label_text": "CLIP đoán\nnhà thờ (church)\nnhà thờ (church)\n100%\nngôi nhà (house)\n0%\nnhà kho (barn)\n0%\nđèn lồng (lantern)\n0%\ncây nến (candle)\n0%"
+ },
+ {
+  "word": "soccer ball",
+  "guess": "soccer ball",
+  "label_text": "CLIP đoán\nquả bóng đá (soccer ball)\nquả bóng đá (soccer ball)\n77%\nbộ não (brain)\n10%\ncủ hành (onion)\n6%\nbộ râu (beard)\n2%\nnắp chai (bottlecap)\n1%"
+ },
+ {
+  "word": "campfire",
+  "guess": "snake",
+  "label_text": "CLIP đoán\ncon rắn (snake)\ncon rắn (snake)\n98%\nnét nguệch ngoạc (squiggle)\n1%\ndòng sông (river)\n0%\nria mép (moustache)\n0%\nlông vũ (feather)\n0%"
+ },
+ {
+  "word": "stove",
+  "guess": "stove",
+  "label_text": "CLIP đoán\nbếp ga (stove)\nbếp ga (stove)\n60%\nlò vi sóng (microwave)\n21%\nlò nướng (oven)\n13%\nquyển sách (book)\n2%\ntủ ngăn kéo (dresser)\n2%"
+ },
+ {
+  "word": "house plant",
+  "guess": "house plant",
+  "label_text": "CLIP đoán\nchậu cây cảnh (house plant)\nchậu cây cảnh (house plant)\n100%\nquả dứa (pineapple)\n0%\ncây xương rồng (cactus)\n0%\nbông hoa (flower)\n0%\nchiếc lá (leaf)\n0%"
+ },
+ {
+  "word": "star",
+  "guess": "",
+  "label_text": "CLIP đoán"
+ },
+ {
+  "word": "dishwasher",
+  "guess": "dishwasher",
+  "label_text": "CLIP đoán\nmáy rửa bát (dishwasher)\nmáy rửa bát (dishwasher)\n97%\nbếp ga (stove)\n1%\nthùng đá (cooler)\n1%\nlò nướng (oven)\n0%\ncái cốc (cup)\n0%"
+ },
+ {
+  "word": "butterfly",
+  "guess": "butterfly",
+  "label_text": "CLIP đoán\ncon bướm (butterfly)\ncon bướm (butterfly)\n100%\nnơ đeo cổ (bowtie)\n0%\nquạt trần (ceiling fan)\n0%\ncái quạt (fan)\n0%\ncái kéo (scissors)\n0%"
+ },
+ {
+  "word": "suitcase",
+  "guess": "square",
+  "label_text": "CLIP đoán\nhình vuông (square)\nhình vuông (square)\n96%\nkhung ảnh (picture frame)\n4%\ncánh cửa (door)\n0%\ncái gối (pillow)\n0%\nbàn phím (keyboard)\n0%"
+ },
+ {
+  "word": "trumpet",
+  "guess": "key",
+  "label_text": "CLIP đoán\nchìa khoá (key)\nchìa khoá (key)\n97%\ncái thìa (spoon)\n2%\nkèn clarinet (clarinet)\n0%\ncọ vẽ (paintbrush)\n0%\nbàn chải đánh răng (toothbrush)\n0%"
+ },
+ {
+  "word": "donut",
+  "guess": "donut",
+  "label_text": "CLIP đoán\nbánh donut (donut)\nbánh donut (donut)\n78%\ncủ hành (onion)\n16%\nquả việt quất (blueberry)\n4%\nbánh quy (cookie)\n1%\nmiếng bít tết (steak)\n1%"
+ },
+ {
+  "word": "moon",
+  "guess": "banana",
+  "label_text": "CLIP đoán\nquả chuối (banana)\nquả chuối (banana)\n28%\nmặt trăng (moon)\n25%\nđậu que (string bean)\n14%\ncái boomerang (boomerang)\n13%\nkẹp giấy (paper clip)\n12%"
+ },
+ {
+  "word": "bulldozer",
+  "guess": "shoe",
+  "label_text": "CLIP đoán\nchiếc giày (shoe)\nchiếc giày (shoe)\n84%\ncái mũ (hat)\n9%\nmáy tính xách tay (laptop)\n4%\nghế sofa (couch)\n3%\nmáy nướng bánh mì (toaster)\n0%"
+ },
+ {
+  "word": "spoon",
+  "guess": "spoon",
+  "label_text": "CLIP đoán\ncái thìa (spoon)\ncái thìa (spoon)\n98%\ngậy bóng chày (baseball bat)\n2%\ntua vít (screwdriver)\n0%\ngậy đánh golf (golf club)\n0%\nchìa khoá (key)\n0%"
+ },
+ {
+  "word": "bicycle",
+  "guess": "bicycle",
+  "label_text": "CLIP đoán\nxe đạp (bicycle)\nxe đạp (bicycle)\n87%\ncái kéo (scissors)\n2%\nđèn chùm (chandelier)\n2%\nquả tạ (dumbbell)\n1%\nkèn trumpet (trumpet)\n1%"
+ },
+ {
+  "word": "stereo",
+  "guess": "toaster",
+  "label_text": "CLIP đoán\nmáy nướng bánh mì (toaster)\nmáy nướng bánh mì (toaster)\n76%\ncái giỏ (basket)\n7%\nxe cứu thương (ambulance)\n7%\ncái radio (radio)\n3%\nví cầm tay (purse)\n3%"
+ },
+ {
+  "word": "tooth",
+  "guess": "scissors",
+  "label_text": "CLIP đoán\ncái kéo (scissors)\ncái kéo (scissors)\n63%\ncái boomerang (boomerang)\n21%\nống thở lặn (snorkel)\n6%\ncái mũi (nose)\n5%\ncái kìm (pliers)\n3%"
+ },
+ {
+  "word": "elbow",
+  "guess": "line",
+  "label_text": "CLIP đoán\nđường thẳng (line)\nđường thẳng (line)\n64%\ncái chân (leg)\n30%\ndòng sông (river)\n4%\nđầu gối (knee)\n1%\nkhẩu súng trường (rifle)\n0%"
+ },
+ {
+  "word": "school bus",
+  "guess": "car",
+  "label_text": "CLIP đoán\nxe hơi (car)\nxe hơi (car)\n75%\nxe van (van)\n13%\nxe cảnh sát (police car)\n7%\nxe bán tải (pickup truck)\n2%\nxe buýt trường học (school bus)\n2%"
+ },
+ {
+  "word": "snake",
+  "guess": "snake",
+  "label_text": "CLIP đoán\ncon rắn (snake)\ncon rắn (snake)\n89%\ncái boomerang (boomerang)\n6%\nthắt lưng (belt)\n3%\nkhẩu súng trường (rifle)\n0%\ndòng sông (river)\n0%"
+ },
+ {
+  "word": "pear",
+  "guess": "pear",
+  "label_text": "CLIP đoán\nquả lê (pear)\nquả lê (pear)\n100%\nbóng đèn (light bulb)\n0%\nchai rượu (wine bottle)\n0%\ncủ lạc (peanut)\n0%\nbình hoa (vase)\n0%"
+ },
+ {
+  "word": "jacket",
+  "guess": "hourglass",
+  "label_text": "CLIP đoán\nđồng hồ cát (hourglass)\nđồng hồ cát (hourglass)\n36%\nngón tay (finger)\n32%\ncây nến (candle)\n10%\nquần dài (pants)\n7%\ncây đinh (nail)\n2%"
+ }
+]
