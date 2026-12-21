@@ -356,19 +356,18 @@ function home(root) {
   <div class="spread">
     <section class="page left">
       <div class="row"><a class="logo" href="#/"><img class="logo-mark" src="mark.png" alt="" width="44" height="44"><span>Doodle<span class="mind">Mind</span></span></a><span class="spacer"></span>${muteBtn()}</div>
-      <h1 style="font-size:52px">You draw, <span class="scribble-under">AI guesses!</span></h1>
+      <h1 class="home-h1">You draw, <span class="scribble-under">AI guesses!</span></h1>
       ${aiCol("vui", `<span>Hi! Draw anything and I'll take a guess.</span><small>I know 345 things, from a cat to the Eiffel Tower.</small>`, "", "compact hello")}
       ${store.account
         ? `<p class="acct-line">${icon("user-round")}<span>You are playing as <b>${esc(store.account)}</b>.</span> <a href="#/account">Change</a></p>`
         : `<form class="field" data-form><label for="pn">Your name or team</label>
         <input id="pn" class="input" maxlength="24" autocomplete="nickname" placeholder="For example: Team 1" value="${esc(store.player)}"></form>
         <p class="acct-line muted">Want to keep your name and best score? <a href="#/account?signup">Create an account</a> or <a href="#/account">sign in</a>. Optional.</p>`}
-      <p class="best-line" data-best></p>
-      <p class="best-line"><a href="#/badges" data-badges>${icon("award")}<span>Badges</span></a></p>
+      <div class="home-meta"><p class="best-line" data-best></p><p class="best-line"><a href="#/badges" data-badges>${icon("award")}<span>Badges</span></a></p></div>
       <div class="row"><button class="btn primary big" data-go>${icon("play")}Play now</button><span class="muted" data-kbd>or press <kbd>Space</kbd></span></div>
     </section>
     <section class="page">
-      <h2 style="font-size:28px">How to play</h2>
+      <h2 class="home-h2">How to play</h2>
       <ol class="rules">
         <li>You get a word, for example <span class="hl">bicycle</span>. Draw it.</li>
         <li>The faster the AI gets it, the more points you score.</li>

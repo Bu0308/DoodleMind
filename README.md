@@ -11,6 +11,14 @@ It runs fully on your own machine, with no internet needed, and friends can play
 |---|---|---|
 | ![Home page laid out like a notebook](figures/web_home.png) | ![Result screen](figures/web_result.png) | ![Playing on a phone](figures/web_phone.png) |
 
+| Daily challenge | Levels | Class room |
+|---|---|---|
+| ![The same 10 words for everyone today, with today's board](figures/web_daily.png) | ![Twelve levels with stars and locks](figures/web_levels.png) | ![A class drawing the same word, with live scores](figures/web_room.png) |
+
+| Room lobby | Level passed | Badges |
+|---|---|---|
+| ![The room code shown large for a projector](figures/web_room_lobby.png) | ![Result of a level with stars](figures/web_level_result.png) | ![Badges earned and still locked](figures/web_badges.png) |
+
 ## Run it
 
 ```bash
