@@ -10,6 +10,10 @@ data/users.json
 data/leaderboard.json
 data/plays.jsonl
 data/plays/
+data/stats.json
+data/daily.json
+data/progress.json
+results/plays.json
 *.tmp
 
 # Downloaded or cached, rebuilt by download.py and on first start

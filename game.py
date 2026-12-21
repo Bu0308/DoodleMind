@@ -1,14 +1,17 @@
 """The DoodleMind game: rules, scores and the JSON API used by the web page in web/.
 
-Rules of the challenge (one run):
+Rules of the Challenge (one run):
   * You start with 3 hearts. Words come one after another, easy ones first.
-  * The AI must name your word (its first guess) before the clock runs out.
+  * The AI must name your word before the clock runs out: its first guess for an easy
+    word, one of its first two for a medium word, one of its first three for a hard word.
     The clock starts at 20 s and loses 1 s for every word you have solved, down to 10 s.
   * Points for a word = 10 + 90 x (share of time left), times the streak bonus:
     x1 for the first 3 words in a row, then x1.5, x2, x2.5, up to x3.
   * Time up or skip: you lose a heart and the streak. No hearts left: game over.
   * The leaderboard keeps each player's best run.
 The server keeps the clock and the score, so the page cannot cheat.
+Daily (the same 10 words for everyone today, first try counts) and Levels (5 words,
+pass with 3) use the same judge, without hearts.
 """
 import base64
 import io
@@ -29,11 +32,14 @@ from pydantic import BaseModel, Field
 
 import vlm
 from auth import GUEST, account_from, clean_name, is_taken, read_users
+from badges import STAGES, badges_of, read_json, record, write_json
 from doodle import DATA, drawing_index, find_drawings, from_canvas, game_guesser, load_drawings, render, split
 
 RESULTS = Path(__file__).parent / "results"
 PLAYS = DATA / "plays"
 BOARD = DATA / "leaderboard.json"
+DAILY = DATA / "daily.json"
+PROGRESS = DATA / "progress.json"
 VI = json.loads((DATA / "vietnamese_names.json").read_text())
 EN = {v.lower(): k for k, v in VI.items()}
 NOT_FOR_GAME = {"camouflage", "animal migration", "squiggle", "line"}
@@ -42,23 +48,41 @@ LIVES = 3
 START_SECONDS = 20
 MIN_SECONDS = 10
 GRACE = 0.75  # seconds of network delay we forgive at the end of a word
+DAILY_WORDS, DAILY_SECONDS = 10, 20
+STAGE_WORDS, STAGE_PASS = 5, 3
+GAME_MIN = 40  # words the AI gets right under 40 % of the time stay out of the scored modes
+# A word counts as guessed when it is among the AI's first k guesses with at least p.
+ACCEPT = {"Easy": (1, 0.0), "Medium": (2, 0.15), "Hard": (3, 0.15)}
 LAN_URL = None  # set by app.py --lan: the address friends on the same Wi-Fi open
 
 
 def levels():
-    """Sort words into levels by how often the AI recognised them in the
-    experiments (results/per_class.json), so the game is never unwinnable by design."""
+    """Sort words into piles by how often the AI recognised them in the experiments
+    (results/per_class.json, top-1 % on 30 test drawings). Only words it gets at least
+    40 % of the time are played (173 of 345), so a good drawing is rarely missed."""
     path = RESULTS / "per_class.json"
     scores = json.loads(path.read_text()) if path.exists() else {w: 50 for w in VI}
     deck = {"Easy": [], "Medium": [], "Hard": []}
     for word, acc in scores.items():
-        if word in NOT_FOR_GAME:
+        if word in NOT_FOR_GAME or acc < GAME_MIN:
             continue
-        deck["Easy" if acc >= 60 else "Medium" if acc >= 30 else "Hard"].append(word)
+        deck["Easy" if acc >= 60 else "Medium" if acc >= 50 else "Hard"].append(word)
     return deck
 
 
 DECK = levels()
+TIER = {w: t for t, words in DECK.items() for w in words}
+
+
+def judge(guesses, word, tier):
+    """Where the word sits in the AI's guesses (1 = first, None = not in the top 5) and
+    whether that counts: harder words may be the 2nd or 3rd guess if the AI is not just guessing."""
+    names = list(guesses)
+    if word not in names:
+        return None, False
+    rank = names.index(word) + 1
+    k, p_min = ACCEPT.get(tier, (1, 0.0))
+    return rank, rank == 1 or (rank <= k and guesses[word] >= p_min)
 
 
 def name(word):
@@ -101,13 +125,6 @@ def png_url(image):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
-def write_json(path, data):
-    """Write to a temporary file, then swap it in: a crash never leaves half a file."""
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
-    tmp.replace(path)
-
-
 def read_board():
     try:
         return json.loads(BOARD.read_text())
@@ -123,7 +140,7 @@ def board_out(board, me=None):
     return {"rows": top, "rank": rank, "players": len(rows), "me_points": board.get(me) if me else None}
 
 
-def save_round(player, level, word, image, guessed, seconds, points, guesses, mode="run"):
+def save_round(player, level, word, image, guessed, seconds, points, guesses, mode="challenge"):
     """Every word is saved, so the players' own drawings become a test set (plays.py)."""
     with FILES:
         PLAYS.mkdir(exist_ok=True)
@@ -157,12 +174,71 @@ def seconds_for(solved):
     return max(MIN_SECONDS, START_SECONDS - solved)
 
 
+def today():
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def daily_plan(day):
+    """Today's ten words, the same for every player: seeded by the date."""
+    rnd = random.Random(f"doodlemind-{day}")
+    words = []
+    for tier in ["Easy"] * 4 + ["Medium"] * 4 + ["Hard"] * 2:
+        words.append(rnd.choice(sorted(set(DECK[tier]) - set(words))))
+    return words
+
+
+def stage_seconds(stage):
+    """21 s at level 1, one second less per level, never under 12 s."""
+    return max(MIN_SECONDS + 2, 22 - stage)
+
+
+def stage_tier(stage, roll):
+    """Which pile a word of this level comes from: easy words first, hard ones at the end."""
+    if stage <= 2:
+        return "Easy"
+    if stage <= 4:
+        return "Easy" if roll < 0.5 else "Medium"
+    if stage <= 6:
+        return "Easy" if roll < 0.2 else "Medium"
+    if stage <= 8:
+        return "Medium" if roll < 0.5 else "Hard"
+    if stage <= 10:
+        return "Medium" if roll < 0.3 else "Hard"
+    return "Hard"
+
+
+def stage_label(stage):
+    return {1: "Easy words", 3: "Easy and medium", 5: "Medium words", 7: "Medium and hard", 9: "Mostly hard", 11: "Hard words"}[
+        max(k for k in (1, 3, 5, 7, 9, 11) if k <= stage)]
+
+
+def stars_for(solved):
+    """Levels: 3 of 5 passes with one star, 4 gives two, all 5 give three."""
+    return max(0, solved - STAGE_PASS + 1)
+
+
+def read_progress():
+    return read_json(PROGRESS, {})
+
+
+def progress_of(player):
+    return {int(k): v for k, v in read_progress().get(player, {}).items()}
+
+
 class Run:
-    def __init__(self, player):
+    """One game for one player. mode: "challenge" (3 hearts, endless), "daily" (today's
+    10 words, no hearts) or "levels" (5 words of one level, no hearts)."""
+
+    def __init__(self, player, mode="challenge", stage=None):
         self.id = uuid.uuid4().hex
         self.player = player
+        self.mode = mode
+        self.stage = stage
+        self.day = today()
+        self.plan = daily_plan(self.day) if mode == "daily" else None
+        self.total = {"daily": DAILY_WORDS, "levels": STAGE_WORDS}.get(mode)
+        self.lives = LIVES if mode == "challenge" else None
         self.score = 0
-        self.lives = LIVES
         self.streak = 0
         self.best_streak = 0
         self.solved = 0
@@ -175,25 +251,32 @@ class Run:
         self.last_image = None
         self.last_guesses = {}
         self.best = None  # (seconds, word, image) of the fastest solved word
+        self.summary = None
         self.created = time.time()
         self.lock = threading.Lock()
 
     def pick(self):
         n = self.index + 1
         roll = random.random()
-        if n <= 3:
-            level = "Easy"
-        elif n <= 6:
-            level = "Easy" if roll < 0.5 else "Medium"
-        elif n <= 10:
-            level = "Easy" if roll < 0.2 else "Medium"
+        if self.plan:
+            word = self.plan[n - 1]
+            level = TIER[word]
         else:
-            level = "Medium" if roll < 0.7 else "Hard"
-        pool = [w for w in DECK[level] if w not in self.used] or [w for w in VI if w not in self.used and w not in NOT_FOR_GAME]
-        word = random.choice(pool)
+            if self.mode == "levels":
+                level = stage_tier(self.stage, roll)
+            elif n <= 3:
+                level = "Easy"
+            elif n <= 6:
+                level = "Easy" if roll < 0.5 else "Medium"
+            elif n <= 10:
+                level = "Easy" if roll < 0.2 else "Medium"
+            else:
+                level = "Medium" if roll < 0.7 else "Hard"
+            pool = [w for w in DECK[level] if w not in self.used] or [w for w in TIER if w not in self.used]
+            word = random.choice(pool)
         self.used.add(word)
         self.index, self.word, self.level = n, word, level
-        self.limit = seconds_for(self.solved)
+        self.limit = {"daily": DAILY_SECONDS, "levels": stage_seconds(self.stage or 1)}.get(self.mode) or seconds_for(self.solved)
         self.start = time.time()
         self.phase = "draw"
         self.last_image, self.last_guesses = None, {}
@@ -201,13 +284,19 @@ class Run:
     def elapsed(self):
         return time.time() - self.start
 
+    def last_word(self):
+        return self.total is not None and self.index >= self.total
+
     def state(self):
         return {
             "id": self.id,
             "player": self.player,
+            "mode": self.mode,
+            "stage": self.stage,
+            "total": self.total,
             "score": self.score,
             "lives": self.lives,
-            "max_lives": LIVES,
+            "max_lives": LIVES if self.lives is not None else None,
             "streak": self.streak,
             "multiplier": multiplier(self.streak),
             "solved": self.solved,
@@ -219,33 +308,77 @@ class Run:
         }
 
     def fail(self, reason):
-        """Time up or skip: lose a heart and the streak."""
-        save_round(self.player, self.level, self.word, self.last_image, False, min(self.elapsed(), self.limit), 0, self.last_guesses)
-        self.lives -= 1
+        """Time up or skip: the streak ends; in the Challenge a heart goes too."""
+        save_round(self.player, self.level, self.word, self.last_image, False, min(self.elapsed(), self.limit), 0, self.last_guesses, self.mode)
+        if self.lives is not None:
+            self.lives -= 1
         self.streak = 0
         word = self.word
-        self.phase = "over" if self.lives <= 0 else "between"
+        done = (self.lives is not None and self.lives <= 0) or self.last_word()
+        self.phase = "over" if done else "between"
         out = {"event": "fail", "reason": reason, "word": word_out(word), "state": self.state()}
+        if done:
+            out["summary"] = self.finish()
+        return out
+
+    def solve(self, image, guesses, rank):
+        elapsed = min(self.elapsed(), self.limit)
+        mult = multiplier(self.streak)
+        points = round((10 + 90 * (1 - elapsed / self.limit)) * mult)
+        self.score += points
+        self.solved += 1
+        self.streak += 1
+        self.best_streak = max(self.best_streak, self.streak)
+        if self.best is None or elapsed < self.best[0]:
+            self.best = (elapsed, self.word, image)
+        save_round(self.player, self.level, self.word, image, True, elapsed, points, guesses, self.mode)
+        self.phase = "over" if self.last_word() else "between"
+        out = {"event": "solved", "points": points, "multiplier": mult, "seconds": round(elapsed, 1),
+               "rank": rank, "word": word_out(self.word), "state": self.state()}
         if self.phase == "over":
             out["summary"] = self.finish()
         return out
 
     def finish(self):
+        """Record the game once: leaderboard, daily board or level stars, then badges."""
+        if self.summary:
+            return self.summary
+        self.phase = "over"
+        out = {"mode": self.mode, "score": self.score, "solved": self.solved, "words": self.index,
+               "best_streak": self.best_streak}
+        stars = 0
         with FILES:
-            board = read_board()
-            before = board.get(self.player)
-            if self.score > 0 and (before is None or self.score > before):
-                board[self.player] = self.score
-                write_json(BOARD, board)
-        return {
-            "score": self.score,
-            "solved": self.solved,
-            "words": self.index,
-            "best_streak": self.best_streak,
-            "previous_best": before,
-            "record": self.score > 0 and (before is None or self.score > before),
-            "board": board_out(board, self.player),
-        }
+            if self.mode == "challenge":
+                board = read_board()
+                before = board.get(self.player)
+                beat = self.score > 0 and (before is None or self.score > before)
+                if beat:
+                    board[self.player] = self.score
+                    write_json(BOARD, board)
+                out |= {"previous_best": before, "record": beat, "board": board_out(board, self.player)}
+            elif self.mode == "daily":
+                boards = read_json(DAILY, {})
+                day = boards.setdefault(self.day, {})
+                counted = self.player != GUEST and self.player not in day
+                if counted:
+                    day[self.player] = self.score
+                    write_json(DAILY, {d: b for d, b in boards.items() if d >= self.day[:4]})  # keep this year
+                out |= {"day": self.day, "counted": counted, "board": board_out(day, self.player)}
+            else:
+                stars = stars_for(self.solved)
+                everyone = read_progress()
+                mine = everyone.setdefault(self.player, {})
+                before = mine.get(str(self.stage), 0)
+                if stars > before and self.player != GUEST:
+                    mine[str(self.stage)] = stars
+                    write_json(PROGRESS, everyone)
+                out |= {"stage": self.stage, "stages": STAGES, "stars": stars, "best_stars": max(stars, before),
+                        "passed": stars >= 1, "need": STAGE_PASS, "next": self.stage + 1 if stars and self.stage < STAGES else None}
+        out["badges"] = record(self.player, solved=self.solved, best_streak=self.best_streak, score=self.score,
+                               fastest=self.best[0] if self.best else None, mode=self.mode,
+                               day=self.day if self.mode == "daily" else None, stage=self.stage, stars=stars)
+        self.summary = out
+        return out
 
 
 RUNS: dict[str, Run] = {}
@@ -279,6 +412,8 @@ IMAGE = Field(max_length=3_000_000)  # a 600 x 600 drawing is 5-60 KB
 
 class NewRun(BaseModel):
     player: str = Field("", max_length=100)
+    mode: str = Field("challenge", pattern="^(challenge|daily|levels)$")
+    stage: int = Field(1, ge=1, le=STAGES)
 
 
 class Canvas(BaseModel):
@@ -331,11 +466,17 @@ def new_run(body: NewRun, authorization: str = Header(default="")):
         player = clean_name(body.player) or GUEST
         if is_taken(player):
             raise HTTPException(409, "This name belongs to an account. Sign in to play under it, or pick another name.")
-    run = Run(player)
+    if body.mode == "daily" and player != GUEST:
+        played = read_json(DAILY, {}).get(today(), {}).get(player)
+        if played is not None:
+            raise HTTPException(403, f"You already played today's challenge: {played} points. Come back tomorrow!")
+    if body.mode == "levels" and body.stage > 1 and not progress_of(player).get(body.stage - 1):
+        raise HTTPException(403, f"Pass level {body.stage - 1} first.")
+    run = Run(player, body.mode, body.stage if body.mode == "levels" else None)
     RUNS[run.id] = run
     with run.lock:
         run.pick()
-        return {"state": run.state(), "best": read_board().get(player)}
+        return {"state": run.state(), "best": read_board().get(player) if body.mode == "challenge" else None}
 
 
 @api.post("/run/{run_id}/guess")
@@ -353,28 +494,10 @@ def run_guess(run_id: str, body: Canvas):
         elapsed = run.elapsed()
         if elapsed > run.limit + GRACE:
             return {"guesses": guesses_out(guesses), **run.fail("time")}
-        if next(iter(guesses)) == run.word:
-            elapsed = min(elapsed, run.limit)
-            mult = multiplier(run.streak)
-            points = round((10 + 90 * (1 - elapsed / run.limit)) * mult)
-            run.score += points
-            run.solved += 1
-            run.streak += 1
-            run.best_streak = max(run.best_streak, run.streak)
-            if run.best is None or elapsed < run.best[0]:
-                run.best = (elapsed, run.word, image)
-            save_round(run.player, run.level, run.word, image, True, elapsed, points, guesses)
-            run.phase = "between"
-            return {
-                "guesses": guesses_out(guesses),
-                "event": "solved",
-                "points": points,
-                "multiplier": mult,
-                "seconds": round(elapsed, 1),
-                "word": word_out(run.word),
-                "state": run.state(),
-            }
-        return {"guesses": guesses_out(guesses), "event": None, "state": run.state()}
+        rank, ok = judge(guesses, run.word, run.level)
+        if ok:
+            return {"guesses": guesses_out(guesses), **run.solve(image, guesses, rank)}
+        return {"guesses": guesses_out(guesses), "event": None, "near": rank, "state": run.state()}
 
 
 @api.post("/run/{run_id}/next")
@@ -404,7 +527,6 @@ def run_quit(run_id: str):
     with run.lock:
         if run.phase == "over":
             return {"ok": False}
-        run.phase = "over"
         return {"ok": True, "summary": run.finish()}
 
 
@@ -432,6 +554,31 @@ def run_caption(run_id: str):
     with MODEL:
         caption = vlm.captioner().caption([image], prompt="a drawing of")[0]
     return {"word": word_out(word), "caption": f"a drawing of {caption}"}
+
+
+# ------------------------------------------------------- daily, levels, badges ----
+
+
+@api.get("/daily")
+def daily(me: str = "", authorization: str = Header(default="")):
+    me = account_from(authorization) or clean_name(me) or GUEST
+    board = read_json(DAILY, {}).get(today(), {})
+    return {"day": today(), "words": DAILY_WORDS, "seconds": DAILY_SECONDS,
+            "played": board.get(me) if me != GUEST else None, "board": board_out(board, me)}
+
+
+@api.get("/levels")
+def levels_map(me: str = "", authorization: str = Header(default="")):
+    me = account_from(authorization) or clean_name(me) or GUEST
+    stars = progress_of(me)
+    return {"words": STAGE_WORDS, "pass": STAGE_PASS, "stages": [
+        {"n": n, "seconds": stage_seconds(n), "label": stage_label(n), "stars": stars.get(n, 0),
+         "open": n == 1 or bool(stars.get(n - 1))} for n in range(1, STAGES + 1)]}
+
+
+@api.get("/badges")
+def badges(me: str = "", authorization: str = Header(default="")):
+    return badges_of(account_from(authorization) or clean_name(me) or GUEST)
 
 
 # -------------------------------------------------------------- free mode ----

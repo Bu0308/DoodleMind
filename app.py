@@ -23,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 import vlm
 from doodle import DATA, drawing_index, find_drawings, from_canvas, game_guesser, load_drawings, render, split
 from auth import auth
+from rooms import rooms
 from game import DECK, EN, VI, api, name, save_round
 
 ROUND_SECONDS = 20
@@ -388,6 +389,7 @@ def server():
     app = FastAPI(title="DoodleMind", docs_url=None, redoc_url=None)
     app.include_router(api)
     app.include_router(auth)
+    app.include_router(rooms)
     demo.queue()
     app = gr.mount_gradio_app(app, demo, path="/lab", theme=THEME, css=CSS, footer_links=[])
     app.mount("/", StaticFiles(directory=WEB, html=True), name="web")
