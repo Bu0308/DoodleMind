@@ -1,0 +1,367 @@
+<!doctype html><html lang=en><meta charset=utf8><title>DoodleMind</title><style>
+@page{size:A4;margin:2.5cm 2cm 2.2cm 3cm;@bottom-center{content:counter(page);font:12pt 'Times New Roman'}}
+@page cover{margin:2.5cm;@bottom-center{content:''}}
+body{font:13pt/1.45 'Times New Roman';color:#111;margin:0}
+.cover{page:cover;text-align:center;break-after:page;font-size:14pt;height:24cm;position:relative}
+.cover img{width:4cm;margin:1.2cm 0 1cm}.cover .t{font-size:23pt;font-weight:700;line-height:1.3;margin:1.6cm 0 .6cm}
+h1{font-size:15pt;text-align:center;break-before:page;margin:0 0 14pt}h2{font-size:14pt;margin:16pt 0 6pt}h3{font-size:13pt;font-style:italic;margin:12pt 0 4pt}
+h1,h2,h3{break-after:avoid}p{margin:0 0 8pt;text-align:justify}ul,ol{margin:0 0 8pt;padding-left:20pt}li{margin-bottom:3pt;text-align:justify}
+table{border-collapse:collapse;width:99.6%;margin:8pt 0 12pt;font-size:11.5pt;line-height:1.3;break-inside:avoid}caption{font-style:italic;font-size:12pt;margin-bottom:5pt}
+th,td{border:1px solid #999;padding:4pt 6pt;text-align:left;vertical-align:top}th{background:#eef2f2}.num{text-align:center}
+figure{margin:10pt 0 12pt;text-align:center;break-inside:avoid}figcaption{font-style:italic;font-size:12pt;margin-top:4pt}figure img{display:block;margin:auto}
+.eq{text-align:center;margin:6pt 0 10pt}code,pre{font:10.5pt Menlo}pre{background:#f4f6f6;padding:8pt;line-height:1.5}.refs p{font-size:12pt;margin-bottom:6pt;padding-left:24pt;text-indent:-24pt;text-align:left}
+.toc div{display:flex;align-items:flex-end;line-height:1.3;margin-bottom:3.5pt}.toc .l1{padding-left:16pt}.toc i{flex:1;border-bottom:1.3px dotted #777;margin:0 5pt 5pt;min-width:20pt}.toc span:first-child{max-width:88%}.toc .l0{font-weight:700}.lists .l0{font-weight:400}
+</style><div class=cover>VIETNAM GENERAL CONFEDERATION OF LABOUR<br><b>TON DUC THANG UNIVERSITY<br>FACULTY OF INFORMATION TECHNOLOGY</b><br><img src="/Users/apple/study/CV/doodle-project/docs/build/logo.png"><br>
+<b>Tran Quoc Bao – 523K0033<br>Le Minh Quan – 523K0049</b><div class=t>Vision-Language Models at Play:<br>DoodleMind, a Drawing Game<br>with CLIP and BLIP</div><b>COMPUTER VISION PROJECT</b><br><br>Instructor: <b>Dr. Pham Van Huy</b>
+<div style="position:absolute;bottom:0;width:100%"><b>HO CHI MINH CITY, 2026</b></div></div><h1>ABSTRACT</h1>
+<p>Vision-Language Models such as CLIP and BLIP connect pictures with words. This report studies them by building and measuring something playable: <b>DoodleMind</b>, a drawing game in which CLIP guesses what a player draws after every stroke, and BLIP describes the drawing, answers questions about it and shows which strokes it looked at. Players can also teach the game new words with a few drawings, and watch the model change its mind while a real drawing is replayed stroke by stroke.</p>
+<p>We test the models on 10,350 real drawings from Google's Quick, Draw! dataset in 345 categories, none of which were used to tune anything. Without any training, CLIP ViT-B/16 names the right category first for 25.4% of the drawings, against 0.3% by chance. Describing the class as a drawing instead of a photo adds about three points. Ten example drawings per class, combined with the class name, raise accuracy to 41.4% (top five: 69.7%). The model needs most of a drawing before it guesses right: the median first right guess comes after 80% of the ink. BLIP can describe parts of a drawing and point at the strokes behind a word, but it does not correct CLIP's guesses, unlike in our earlier tests on photos. A guess takes 0.04 seconds on an Apple M1 laptop, fast enough for a live game.</p>
+<p><b>Keywords:</b> vision-language model, CLIP, BLIP, zero-shot classification, few-shot learning, sketch recognition, Quick, Draw!.</p>
+<h1>TABLE OF CONTENTS</h1><div class='toc '><div class=l0><span>CHAPTER 1. INTRODUCTION</span><i></i><span>5</span></div><div class=l1><span>1.1 Motivation</span><i></i><span>5</span></div><div class=l1><span>1.2 Research questions</span><i></i><span>5</span></div><div class=l1><span>1.3 Contributions</span><i></i><span>5</span></div><div class=l1><span>1.4 Scope</span><i></i><span>5</span></div><div class=l0><span>CHAPTER 2. MULTI-MODAL MODELS AND VLMs</span><i></i><span>7</span></div><div class=l1><span>2.1 Multi-modal learning</span><i></i><span>7</span></div><div class=l1><span>2.2 Vision-Language Models</span><i></i><span>8</span></div><div class=l1><span>2.3 Survey of two models</span><i></i><span>8</span></div><div class=l0><span>CHAPTER 3. CLIP IN DETAIL</span><i></i><span>11</span></div><div class=l1><span>3.1 Overall architecture</span><i></i><span>11</span></div><div class=l1><span>3.2 Data flow from input to output</span><i></i><span>11</span></div><div class=l1><span>3.3 Role of each component</span><i></i><span>11</span></div><div class=l1><span>3.4 Training method</span><i></i><span>12</span></div><div class=l1><span>3.5 From training to a classifier: zero-shot</span><i></i><span>13</span></div><div class=l1><span>3.6 Learning from a few drawings</span><i></i><span>13</span></div><div class=l1><span>3.7 What BLIP adds</span><i></i><span>14</span></div><div class=l0><span>CHAPTER 4. DoodleMind: THE APPLICATION</span><i></i><span>15</span></div><div class=l1><span>4.1 Idea</span><i></i><span>15</span></div><div class=l1><span>4.2 Data</span><i></i><span>15</span></div><div class=l1><span>4.3 System design</span><i></i><span>16</span></div><div class=l1><span>4.4 The four modes</span><i></i><span>17</span></div><div class=l1><span>4.5 Implementation</span><i></i><span>19</span></div><div class=l0><span>CHAPTER 5. EXPERIMENTS AND RESULTS</span><i></i><span>21</span></div><div class=l1><span>5.1 Set-up</span><i></i><span>21</span></div><div class=l1><span>5.2 E1: Which model, and which words?</span><i></i><span>21</span></div><div class=l1><span>5.3 E2: How early can it guess?</span><i></i><span>23</span></div><div class=l1><span>5.4 E3: Learning from a few drawings</span><i></i><span>24</span></div><div class=l1><span>5.5 E4: Line width and colours</span><i></i><span>25</span></div><div class=l1><span>5.6 E5: What can BLIP do with doodles?</span><i></i><span>26</span></div><div class=l1><span>5.7 E6: Is it fast enough?</span><i></i><span>27</span></div><div class=l1><span>5.8 E7: Testing through the real interface</span><i></i><span>28</span></div><div class=l0><span>CHAPTER 6. CONCLUSION</span><i></i><span>29</span></div><div class=l1><span>6.1 Answers to the research questions</span><i></i><span>29</span></div><div class=l1><span>6.2 What we learned</span><i></i><span>29</span></div><div class=l1><span>6.3 Limitations</span><i></i><span>29</span></div><div class=l1><span>6.4 Future work</span><i></i><span>30</span></div><div class=l0><span>REFERENCES</span><i></i><span>31</span></div><div class=l0><span>APPENDIX: HOW TO RUN THE PROGRAM</span><i></i><span>32</span></div></div><h1>LIST OF FIGURES</h1><div class='toc lists'><div class=l0><span>Figure 2.1: Three places to combine image and text</span><i></i><span>7</span></div><div class=l0><span>Figure 2.2: CLIP training: matching pairs on the diagonal should get high scores</span><i></i><span>9</span></div><div class=l0><span>Figure 3.1: How CLIP becomes a 345-class drawing classifier without any training</span><i></i><span>13</span></div><div class=l0><span>Figure 3.2: BLIP, redrawn after the paper [4]</span><i></i><span>14</span></div><div class=l0><span>Figure 4.1: DoodleMind pipeline</span><i></i><span>16</span></div><div class=l0><span>Figure 4.2: The challenge: the player draws "cloud" (<i>đám mây</i>); CLIP's five guesses update after every stroke, and here it wins after 4.7 seconds</span><i></i><span>17</span></div><div class=l0><span>Figure 4.3: Free drawing: CLIP's guesses, BLIP's caption and its answer to a question</span><i></i><span>18</span></div><div class=l0><span>Figure 4.4: Replay of a real drawing from the test set: CLIP changes its mind as strokes are added</span><i></i><span>19</span></div><div class=l0><span>Figure 5.1: Top-1 accuracy on 10,350 drawings for three models and six ways of writing the class name (zero-shot)</span><i></i><span>21</span></div><div class=l0><span>Figure 5.2: The most frequent confusions</span><i></i><span>22</span></div><div class=l0><span>Figure 5.3: Four test drawings replayed in the order they were drawn</span><i></i><span>23</span></div><div class=l0><span>Figure 5.4: Left: top-1 accuracy when only part of the ink is drawn</span><i></i><span>23</span></div><div class=l0><span>Figure 5.5: Top-1 accuracy with k example drawings per class</span><i></i><span>24</span></div><div class=l0><span>Figure 5.6: The easiest and the hardest classes in the app's setting, with a test drawing of each</span><i></i><span>25</span></div><div class=l0><span>Figure 5.7: One test drawing rendered six ways, with top-1 accuracy on 1,725 drawings (zero-shot)</span><i></i><span>25</span></div><div class=l0><span>Figure 5.8: BLIP's caption (with the opening "a drawing of") and its answer to "what is this a drawing of?"</span><i></i><span>26</span></div><div class=l0><span>Figure 5.9: Grad-CAM on BLIP's cross-attention for the class word in "a drawing of a …"</span><i></i><span>27</span></div></div><h1 style='break-before:auto;margin-top:28pt'>LIST OF TABLES</h1><div class='toc lists'><div class=l0><span>Table 1.1: Questions and experiments</span><i></i><span>5</span></div><div class=l0><span>Table 2.1: Unimodal and multi-modal models</span><i></i><span>7</span></div><div class=l0><span>Table 2.2: Classic vision tasks and vision-language tasks</span><i></i><span>8</span></div><div class=l0><span>Table 2.3: CLIP and BLIP</span><i></i><span>10</span></div><div class=l0><span>Table 3.1: From the canvas to five guesses, with the shapes from our code</span><i></i><span>11</span></div><div class=l0><span>Table 4.1: Source files</span><i></i><span>19</span></div><div class=l0><span>Table 5.1: Top-1 / top-5 accuracy (%) on 10,350 test drawings, zero-shot</span><i></i><span>21</span></div><div class=l0><span>Table 5.2: Top-1 accuracy (%) on 1,380 test drawings (4 per class) when only part of the ink is drawn</span><i></i><span>24</span></div><div class=l0><span>Table 5.3: Top-1 / top-5 accuracy (%) on 10,350 test drawings with k example drawings per class</span><i></i><span>24</span></div><div class=l0><span>Table 5.4: Top-1 / top-5 accuracy (%) on 1,725 test drawings (5 per class), zero-shot</span><i></i><span>26</span></div><div class=l0><span>Table 5.5: BLIP on 345 drawings (one per class)</span><i></i><span>26</span></div><div class=l0><span>Table 5.6: Time per request on an Apple M1 (8 GB), average of 20 runs after warm-up</span><i></i><span>27</span></div><div class=l0><span>Table 5.7: The same 60 drawings through the app and rendered directly (text + 10 examples)</span><i></i><span>28</span></div><div class=l0><span>Table 6.1: What we found</span><i></i><span>29</span></div></div><h1>CHAPTER 1. INTRODUCTION</h1>
+<h2>1.1 Motivation</h2>
+<p>A child can recognise a cat from three lines and two triangles. For a computer this is hard: a doodle has no colour, no texture and no background, and every person draws differently. Classic image classifiers are trained on photos with a fixed list of labels, and they fail on drawings unless someone collects and labels thousands of drawings for every class.</p>
+<p>Vision-Language Models (VLMs) change this. CLIP has learned from 400 million images with captions, and it can compare any picture with any sentence. In principle, it can therefore recognise a drawing of a cat just from the word "cat", with no drawing data and no training. BLIP can go further and describe the drawing in a sentence or answer questions about it.</p>
+<p>We wanted to test this promise in practice, with real drawings made by real people in a hurry, and to turn it into something people can play with. The result is <b>DoodleMind</b>, a drawing game in which CLIP guesses what you draw while you draw it, and BLIP explains what it sees.</p>
+
+<h2>1.2 Research questions</h2>
+<p>Each question is answered by one experiment in Chapter&nbsp;5, on 10,350 real drawings from the Quick, Draw! dataset.</p>
+<table><caption>Table 1.1: Questions and experiments</caption>
+<tr><th>#</th><th>Question</th><th>Experiment</th></tr>
+<tr><td>RQ1</td><td>How well do CLIP and BLIP recognise doodles without training, and does the wording of the class name matter?</td><td>E1</td></tr>
+<tr><td>RQ2</td><td>How early, while the person is still drawing, can the model guess right?</td><td>E2</td></tr>
+<tr><td>RQ3</td><td>How much do a few example drawings help, and how many are needed?</td><td>E3</td></tr>
+<tr><td>RQ4</td><td>Does the way we draw the lines (width, colours) change the result?</td><td>E4</td></tr>
+<tr><td>RQ5</td><td>Can BLIP describe doodles, answer questions about them and correct CLIP's guesses?</td><td>E5</td></tr>
+<tr><td>RQ6</td><td>Is it fast enough for a live game on a normal laptop?</td><td>E6</td></tr>
+</table>
+
+<h2>1.3 Contributions</h2>
+<ul>
+<li>A playable application with four modes: a 20-second challenge, free drawing with questions and heatmaps, the AI drawing a word the player types, and a replay that shows the model changing its mind stroke by stroke.</li>
+<li>A careful set of experiments on real drawings, with a test set that is never used for any choice we make.</li>
+<li>Practical findings that changed the app: sketch-style prompts, ten example drawings per class, a minimum line width, and difficulty levels computed from measured accuracy.</li>
+</ul>
+
+<h2>1.4 Scope</h2>
+<p>We use the public pre-trained weights of CLIP and BLIP and do not train or fine-tune any network. Everything runs on one laptop, an Apple M1 with 8 GB of memory. The application covers Image Classification by zero-shot and few-shot learning, Image Captioning (direction 2) and Visual Question Answering (direction 1) of the assignment.</p>
+<p>Chapter&nbsp;2 is Part A (overview and survey), Chapter&nbsp;3 is Part B (CLIP in detail), Chapters 4 and 5 are Part C (application and experiments), and Chapter&nbsp;6 closes the report. Part D, the presentation, is delivered as separate slides.</p>
+
+<h1>CHAPTER 2. MULTI-MODAL MODELS AND VLMs</h1>
+<p>This chapter is Part A of the assignment. It is kept short on purpose: every idea that matters for the application comes back in Chapter&nbsp;3 and is then tested in Chapter&nbsp;5.</p>
+<h2>2.1 Multi-modal learning</h2>
+<h3>2.1.1 What it is</h3>
+<p>A <b>modality</b> is one kind of data, for example images, text, audio, video, depth maps or sensor signals. Multi-modal learning trains a model on two or more modalities so that it can use what they have in common and what each one adds [1]. A photo shows how a dog looks. A caption says which part of the photo matters.</p>
+<h3>2.1.2 Unimodal and multi-modal models</h3>
+<table><caption>Table 2.1: Unimodal and multi-modal models</caption>
+<tr><th></th><th>Unimodal model</th><th>Multi-modal model</th></tr>
+<tr><td>Input</td><td>One type of data</td><td>Two or more types of data</td></tr>
+<tr><td>Examples</td><td>ResNet (images), BERT (text)</td><td>CLIP, BLIP, LLaVA</td></tr>
+<tr><td>Training signal</td><td>Often manual labels</td><td>Often natural pairs, such as image and caption</td></tr>
+<tr><td>Strength</td><td>Simple, small, easy to train</td><td>Richer understanding, flexible tasks</td></tr>
+<tr><td>Main difficulty</td><td>Misses information from other sources</td><td>Must align data that look very different</td></tr>
+</table>
+<h3>2.1.3 Fusion</h3>
+<p>Fusion is how a model combines its modalities. The main question is <i>when</i> they meet (Figure 2.1).</p>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/fusion.png" style="width:100%"><figcaption>Figure 2.1: Three places to combine image and text</figcaption></figure>
+<ul>
+<li><b>Early fusion</b> joins the inputs first and processes them with one model. The model can learn fine interactions, but the inputs must be brought into a common form.</li>
+<li><b>Late fusion</b> processes each modality alone and combines only the final results. It is fast and simple, but details cannot interact. CLIP works this way: the two sides meet only in one similarity score.</li>
+<li><b>Intermediate fusion</b> lets the modalities exchange information inside the network. The most common tool is <b>cross-attention</b>, where words look at image regions. BLIP works this way.</li>
+</ul>
+<h3>2.1.4 Common tasks</h3>
+<p>Typical multi-modal tasks are image-text retrieval, image captioning, visual question answering, visual grounding (finding the region that a phrase describes), text-to-image generation, audio-visual speech recognition, and video understanding.</p>
+
+<h2>2.2 Vision-Language Models</h2>
+<h3>2.2.1 Definition and role</h3>
+<p>A VLM is a multi-modal model that connects visual input with natural language. Its key benefit is that language becomes the interface. The user can write any sentence and is not limited to a list of classes that was fixed at training time.</p>
+<h3>2.2.2 Comparison with classic vision tasks</h3>
+<table><caption>Table 2.2: Classic vision tasks and vision-language tasks</caption>
+<tr><th></th><th>Classification</th><th>Object detection</th><th>Vision-language tasks</th></tr>
+<tr><td>Question</td><td>Which class?</td><td>Which objects, and where?</td><td>What does this sentence say about the image?</td></tr>
+<tr><td>Output</td><td>One label</td><td>Boxes and labels</td><td>A score, a sentence or an answer</td></tr>
+<tr><td>Vocabulary</td><td>Fixed</td><td>Fixed</td><td>Open</td></tr>
+<tr><td>Training data</td><td>Class labels</td><td>Boxes and labels</td><td>Image-text pairs</td></tr>
+<tr><td>Understands relations</td><td>No</td><td>Only positions</td><td>Partly: actions, attributes, context</td></tr>
+</table>
+<h3>2.2.3 Main approaches</h3>
+<ul>
+<li><b>Contrastive learning.</b> Put images and texts into one shared space. Matching pairs are pulled together and the others are pushed apart. The result is a fast similarity score.</li>
+<li><b>Image-Text Matching (ITM).</b> Read the image and the text together and decide "match" or "no match". It is more precise but slower, because each pair needs its own pass through the model.</li>
+<li><b>Image Captioning.</b> Generate a sentence word by word from the image.</li>
+<li><b>Visual Question Answering (VQA).</b> Receive an image and a question, and return an answer.</li>
+</ul>
+<h3>2.2.4 Applications</h3>
+<p>VLMs are used for photo and product search, for describing images to blind people, for content moderation, for reading documents, for helping robots follow instructions, and for checking generated images against their prompts.</p>
+
+<h2>2.3 Survey of two models</h2>
+<h3>2.3.1 CLIP</h3>
+<p><b>Idea.</b> CLIP (Contrastive Language-Image Pre-training, OpenAI, 2021) [2] learns from captions found on the internet and does not need manual class labels. The model must guess which caption belongs to which image.</p>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/clip_architecture.png" style="width:92%"><figcaption>Figure 2.2: CLIP training: matching pairs on the diagonal should get high scores</figcaption></figure>
+<p><b>Architecture.</b> CLIP has two separate encoders (Figure 2.2). The image encoder is a ResNet or a Vision Transformer (ViT) [3]. The text encoder is a 12-layer Transformer with width 512 and 8 attention heads. A linear projection turns each output into a vector of the same size (512 numbers for ViT-B/32).</p>
+<p><b>How image and language meet.</b> Both vectors are scaled to length 1. Their dot product is then the cosine similarity. No other interaction exists, so this is late fusion.</p>
+<p><b>Training.</b> A batch of <i>N</i> pairs gives an <i>N × N</i> table of similarities. The loss is a cross-entropy over the rows (image to text) and over the columns (text to image):</p>
+<div class=eq>L = ½ · [ CE(rows) + CE(columns) ],&nbsp;&nbsp; score<sub>ij</sub> = cos(I<sub>i</sub>, T<sub>j</sub>) / τ</div>
+<p>The temperature τ is learned. It starts at 0.07. OpenAI collected 400 million image-text pairs and trained for 32 epochs with a batch size of 32,768. A large batch is useful because every other caption in the batch is a negative example.</p>
+<p><b>Abilities and strengths.</b> CLIP can classify images without training on the classes: write "a photo of a dog" and "a photo of a cat", then take the closer sentence. The best model reaches 76.2% on ImageNet this way. Image vectors can be computed once and stored, so searching is very fast.</p>
+<p><b>Limitations.</b> The paper itself reports weak results on counting objects, on fine-grained classes and on handwritten digits (88% on MNIST). It also reports social biases learned from the web. CLIP cannot write text.</p>
+
+<h3>2.3.2 BLIP</h3>
+<p><b>Idea.</b> BLIP (Bootstrapping Language-Image Pre-training, Salesforce, 2022) [4] solves two problems. Earlier models were good at either understanding or generating, and BLIP does both with one network. Captions from the web are also noisy, so BLIP cleans its own training data.</p>
+<p><b>Architecture.</b> BLIP has a ViT image encoder and a BERT-like [5] text Transformer. The text Transformer works in three modes: a plain text encoder, an encoder that also reads the image, and a decoder that writes text.</p>
+<p><b>How image and language meet.</b> In the last two modes every text layer contains a cross-attention block. Each word can look at each image patch. This is intermediate fusion.</p>
+<p><b>Training.</b> Three losses are used together: contrastive (ITC), matching (ITM) and language modelling (LM). The data are 14 million images from COCO, Visual Genome, Conceptual Captions, Conceptual 12M and SBU. A larger version adds 115 million images from LAION.</p>
+<p><b>Abilities and strengths.</b> One family of models covers retrieval, captioning and VQA. The published COCO-trained model reaches 85.0% R@1 for text-to-image search on Flickr30k, while CLIP reaches 68.7% in the same table.</p>
+<p><b>Limitations.</b> Matching is slow because every image-text pair needs a full pass. Answers are short, and the model cannot hold a conversation. It was trained on English text.</p>
+
+<h3>2.3.3 Comparison</h3>
+<table><caption>Table 2.3: CLIP and BLIP</caption>
+<tr><th></th><th>CLIP</th><th>BLIP</th></tr>
+<tr><td>Vision encoder</td><td>ResNet or ViT</td><td>ViT-B/16 or ViT-L/16</td></tr>
+<tr><td>Text part</td><td>One encoder</td><td>Encoder and decoder with shared layers</td></tr>
+<tr><td>Fusion</td><td>Late (dot product)</td><td>Intermediate (cross-attention)</td></tr>
+<tr><td>Losses</td><td>Contrastive</td><td>ITC, ITM and LM</td></tr>
+<tr><td>Training data</td><td>400M web pairs</td><td>14M or 129M images, cleaned by CapFilt</td></tr>
+<tr><td>Can write text</td><td>No</td><td>Yes</td></tr>
+<tr><td>Speed</td><td>Very fast, class vectors are stored</td><td>Slow for ITM and for writing text</td></tr>
+<tr><td>Role in DoodleMind</td><td>Guesses the drawing after every stroke</td><td>Describes the drawing, answers questions, shows where it looks</td></tr>
+</table>
+<p>The two models complete each other. CLIP is fast enough to run after every pen stroke, but it can only pick from a list of words. BLIP is slower, but it can write a sentence about the drawing and answer questions. DoodleMind uses each model for what it does best.</p>
+
+<h1>CHAPTER 3. CLIP IN DETAIL</h1>
+<p>This chapter is Part B. We study CLIP in depth because it is the engine of the game: it looks at the drawing after every stroke and must answer in a few hundredths of a second. Each section ends with a short note, <i>In DoodleMind</i>, that says where the idea shows up in our code and which experiment in Chapter&nbsp;5 tests it.</p>
+
+<h2>3.1 Overall architecture</h2>
+<p>CLIP has two encoders that never see each other's input (Figure 2.2). We use the ViT-B/16 version, chosen by experiment E1.</p>
+<ul>
+<li><b>Image encoder.</b> A Vision Transformer [3]. The image is resized to 224 × 224 and cut into 14 × 14 = 196 patches of 16 × 16 pixels. Each patch becomes a vector of 768 numbers, and one extra [CLS] vector is added in front. Twelve Transformer layers with 12 attention heads each let the 197 vectors exchange information.</li>
+<li><b>Text encoder.</b> A 12-layer Transformer with width 512 and 8 heads. Text is split into byte-pair tokens from a vocabulary of 49,152, at most 77 tokens long. Each token may only look at the tokens before it. The vector at the end-of-text token summarises the whole sentence.</li>
+<li><b>Projections.</b> Two linear layers map the image [CLS] vector (768 numbers) and the text summary vector (512 numbers) to a shared space of 512 numbers. Both are then scaled to length 1.</li>
+</ul>
+
+<h2>3.2 Data flow from input to output</h2>
+<p>The table below follows one drawing through the game, with the tensor size after each step.</p>
+<table><caption>Table 3.1: From the canvas to five guesses, with the shapes from our code</caption>
+<tr><th>Step</th><th>What happens</th><th>Shape</th></tr>
+<tr><td>1. Canvas</td><td>The browser sends the drawing as a picture with a see-through background</td><td>600 × 600 × 4</td></tr>
+<tr><td>2. Clean-up (ours)</td><td>Crop to the ink, centre it, pad, thicken thin lines, black on white</td><td>256 × 256 × 3</td></tr>
+<tr><td>3. CLIP pre-processing</td><td>Resize, centre crop, subtract the mean colour and divide by the spread</td><td>3 × 224 × 224</td></tr>
+<tr><td>4. Patches</td><td>196 patches plus [CLS], each a vector</td><td>197 × 768</td></tr>
+<tr><td>5. Vision Transformer</td><td>12 layers of self-attention and feed-forward blocks</td><td>197 × 768</td></tr>
+<tr><td>6. Projection</td><td>Keep [CLS], project, scale to length 1</td><td>512</td></tr>
+<tr><td>7. Compare</td><td>Dot product with the stored class vectors, multiplied by 100</td><td>345</td></tr>
+<tr><td>8. Softmax</td><td>Scores become probabilities; keep the best five</td><td>5</td></tr>
+</table>
+<p>Steps 1 to 8 take about 0.04 seconds on the laptop. The text side is not in the table because it runs only once, when the app starts (Section&nbsp;3.5).</p>
+
+<h2>3.3 Role of each component</h2>
+<h3>3.3.1 Vision encoder</h3>
+<p>The vision encoder turns pixels into meaning. Because it was trained on 400 million web images, it has seen many drawings, cartoons, icons and logos next to photos. This is why it can recognise a doodle at all, although no doodle data were used on purpose. Only the [CLS] vector leaves the encoder, so the information about <i>where</i> things are in the drawing is lost after this step.</p>
+<h3>3.3.2 Language model</h3>
+<p>CLIP's text encoder is small and only reads; it cannot write. Its job is to turn a class name inside a sentence, such as "a doodle of a bicycle.", into a vector. The sentence around the name matters: "a photo of a bicycle." and "a doodle of a bicycle." give different vectors, and experiment E1 shows that the second one fits our data better.</p>
+<h3>3.3.3 Projection layer and connector</h3>
+<p>CLIP has no connector network. The two linear projections are the only link between the modalities, and they are trained so that a picture and its caption end up close together. One side effect is known as the <i>modality gap</i> [9]: image vectors stay in one region of the space and text vectors in another. An image is therefore always much closer to other images (cosine around 0.7–0.9) than to any text (around 0.2–0.35). We had to handle this when we mixed text vectors with example drawings (Section&nbsp;3.6).</p>
+<p>Later models need a real connector because they join a vision encoder to a large language model that writes text. BLIP-2 [6] trains a small Transformer, the Q-Former, whose 32 learned queries pick the useful parts of the image features for the language model. LLaVA [7] uses a simple projection from image patches to word embeddings. CLIP does not write, so two linear layers are enough.</p>
+<h3>3.3.4 Cross-modal alignment and fusion</h3>
+<p>CLIP uses late fusion: the image and the text meet only in one dot product. This has two consequences that shaped our design.</p>
+<ul>
+<li><b>Good:</b> the 345 class vectors are computed once and stored as one 345 × 512 table. A new guess costs one image pass and one small matrix product, which is why CLIP can run after every stroke.</li>
+<li><b>Bad:</b> CLIP cannot say which part of the drawing made it think "cat". For that we use BLIP, whose cross-attention connects every word with every image patch (Section&nbsp;3.7).</li>
+</ul>
+
+<h2>3.4 Training method</h2>
+<p>CLIP learns from 400 million image-text pairs collected from the internet. In each step it sees a batch of <i>N</i> = 32,768 pairs and computes the cosine similarity of every image with every text. The correct pairs lie on the diagonal of this <i>N</i> × <i>N</i> table. The loss is a cross-entropy in both directions:</p>
+<div class=eq>L = ½ · [ CE<sub>image→text</sub> + CE<sub>text→image</sub> ],&nbsp;&nbsp; s<sub>ij</sub> = cos(I<sub>i</sub>, T<sub>j</sub>) / τ</div>
+<p>The temperature τ is learned. It starts at 0.07 and is limited so that 1/τ never exceeds 100; the released model reached this limit. The factor 100 in our formula is exactly 1/τ, so our probabilities are as sharp as those the model saw in training. The authors trained for 32 epochs with the Adam optimizer, weight decay and a cosine learning-rate schedule. The largest ViT took 12 days on 256 V100 GPUs [2].</p>
+
+<h2>3.5 From training to a classifier: zero-shot</h2>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/zero_shot.png" style="width:100%"><figcaption>Figure 3.1: How CLIP becomes a 345-class drawing classifier without any training</figcaption></figure>
+<p>CLIP was never trained to classify. We turn it into a classifier in three steps (Figure 3.1): write every class name into a sentence, encode the sentences, and stack the vectors into a matrix <b>W</b>. A drawing is then classified by p = softmax(100 · <b>W</b>x). The text encoder has written the weights of the last layer for us.</p>
+<p>The CLIP paper reports two tricks for the sentence around the name. A template such as "A photo of a {label}." raises ImageNet accuracy by 1.3 points over the bare label, and averaging the vectors of 80 templates adds another 3.5 points [2]. Photo templates are a poor fit for drawings, so we wrote five sketch templates ourselves and test them in E1. The paper also shows that CLIP holds up far better than ImageNet models when photos are replaced by sketches: on ImageNet-Sketch [12], zero-shot CLIP reaches 60.2% where a ResNet-101 trained on ImageNet reaches 25.2%. Whether this carries over to 20-second doodles is our first research question.</p>
+
+<h2>3.6 Learning from a few drawings</h2>
+<p>Zero-shot uses only the name of a class. If we also have a few example drawings, we can average their image vectors into a <b>prototype</b> per class. The CLIP paper finds that zero-shot CLIP matches a classifier trained on four examples per class [2]. Because of the modality gap, a prototype cannot simply be averaged with the text vector. Like Tip-Adapter [10], we add the two scores instead:</p>
+<div class=eq>logit<sub>c</sub> = 100 · cos(x, t<sub>c</sub>) + α · 100 · cos(x, p<sub>c</sub>)</div>
+<p>Here t<sub>c</sub> is the text vector and p<sub>c</sub> the prototype of class c. The weight α is chosen on drawings that are not in the test set (E3). Nothing is retrained: a new class only needs one text vector and one prototype.</p>
+
+<h2>3.7 What BLIP adds</h2>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/blip_architecture.png" style="width:92%"><figcaption>Figure 3.2: BLIP, redrawn after the paper [4]. We use three of its fine-tuned versions.</figcaption></figure>
+<p>BLIP shares CLIP's idea of a contrastive score (ITC), but its text Transformer can also read the image through cross-attention, and it can write. We use three released BLIP models, all with a ViT-B/16 image encoder at 384 × 384 pixels (577 image vectors):</p>
+<ul>
+<li><b>Captioning</b> describes the finished drawing. BLIP was fine-tuned with the opening "a picture of"; we found that "a drawing of" works better for doodles (E5).</li>
+<li><b>VQA</b> answers questions such as "does it have wings?". The question is encoded together with the image, and a decoder writes the answer.</li>
+<li><b>Image-text matching (ITM)</b> gives a match score for the drawing and a sentence such as "a drawing of a cat". We back-propagate this score to the cross-attention weights of layer 9 and keep the positive part (Grad-CAM [8]). The result shows which strokes the word "cat" looked at. We also test whether ITM can correct CLIP's guesses (E5).</li>
+</ul>
+<h1>CHAPTER 4. DoodleMind: THE APPLICATION</h1>
+<p>Chapters 4 and 5 are Part C. This chapter describes what we built and why. Chapter&nbsp;5 measures it.</p>
+
+<h2>4.1 Idea</h2>
+<p>DoodleMind is a drawing game in the style of Pictionary, where the guesser is a machine. The game shows a word, for example <i>con mèo (cat)</i>. The player has 20 seconds to draw it. After every stroke, CLIP looks at the drawing and says what it thinks it is. As soon as its first guess is the right word, the round is won, and the player earns more points the faster this happened. When the round ends, BLIP describes the drawing in a sentence.</p>
+<p>We chose a game because it turns abstract ideas into something a whole class can try in a minute. Zero-shot classification becomes "the AI knows 345 words it was never trained on". The domain gap between photos and sketches becomes "why did it think my cat is a raccoon?". Image-text retrieval becomes "type a word and watch the AI draw it". Every mode of the app was built to show one of these ideas, and every one is backed by an experiment.</p>
+
+<h2>4.2 Data</h2>
+<p><b>Quick, Draw!</b> is a public dataset from Google with 50 million drawings in 345 categories, licensed under CC BY 4.0 [11]. Players around the world drew each one in at most 20 seconds, which is the same situation as in our game. Each drawing is stored as a list of pen strokes in the order they were drawn, not as a picture. This lets us replay a drawing stroke by stroke and stop it at any point.</p>
+<p>The full files are several gigabytes, so <code>download.py</code> reads only the first part of each category file with an HTTP range request. We keep the first 40 drawings of each category: 13,800 drawings from 130 countries, 92 of them from Viet Nam. In each category the first 10 drawings may be used as examples (for few-shot learning and for the app), and the other 30 form the test set of 10,350 drawings. The two sets never overlap. 92% of the drawings were recognised by Google's own classifier at the time; we keep the other 8% too, because real players also draw badly.</p>
+<p>The models see a picture, so <code>render()</code> draws the strokes as black lines on a white 256 × 256 square, with a margin of 20 pixels. A <code>fraction</code> parameter keeps only the first part of the ink, which simulates a drawing that is not finished yet.</p>
+
+<h2>4.3 System design</h2>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/doodle_pipeline.png" style="width:100%"><figcaption>Figure 4.1: DoodleMind pipeline. Top: the fast path that runs after every stroke. Bottom: BLIP, which runs on request.</figcaption></figure>
+<p>Figure 4.1 shows the two paths. The fast path must finish before the player draws the next stroke, so it uses only the CLIP image encoder and a stored matrix of class vectors. The slow path uses BLIP and runs only when a round ends or when the player asks.</p>
+<p>The class matrix is built once when the app starts. For each of the 345 categories it holds a text vector (the average of five sketch templates, Section&nbsp;3.5) and a prototype from the 10 example drawings (Section&nbsp;3.6). For Mode 3 the app also keeps the CLIP image vectors of all 13,800 drawings (10 teaching and 30 test drawings per category), so it can search the drawings by text.</p>
+
+<h2>4.4 The four modes</h2>
+<h3>4.4.1 Mode 1: the 20-second challenge</h3>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/app_game.png" style="width:96%"><figcaption>Figure 4.2: The challenge: the player draws "cloud" (<i>đám mây</i>); CLIP's five guesses update after every stroke, and here it wins after 4.7 seconds. BLIP then describes the finished drawing.</figcaption></figure>
+<p>The player picks a level and presses <i>New round</i>. Words are sorted into three levels by how often the app's guesser recognised them in experiment E3: <i>easy</i> at 60% top-1 accuracy or more, <i>medium</i> from 30% to 60%, <i>hard</i> below 30%. A game that is impossible to win is not fun, so the experiments directly shape the game. A one-second timer counts down; a guess that matches the word earns 10 + 90 × (time left / 20) points. A small leaderboard keeps the totals.</p>
+<p>Every finished round is saved: the cleaned drawing as a PNG and one line in <code>data/plays.jsonl</code> with the word, the result, the time and the final five guesses. The drawings of our own group therefore become a second test set, made in exactly the conditions of the game; <code>plays.py</code> computes its statistics.</p>
+<h3>4.4.2 Mode 2: free drawing, questions and explanations</h3>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/app_free.png" style="width:96%"><figcaption>Figure 4.3: Free drawing: CLIP's guesses, BLIP's caption and its answer to a question</figcaption></figure>
+<p>Here there is no word and no timer. Besides the guesses, the player can:</p>
+<ul>
+<li>switch the example drawings off and see CLIP's pure zero-shot guesses;</li>
+<li>type their own list of labels, in English or Vietnamese, for example <i>con mèo, con hổ, con sư tử</i>. CLIP then chooses only among them. This shows that the vocabulary is open: any word can become a class;</li>
+<li>ask BLIP to describe the drawing, or ask it a question in English;</li>
+<li>press <i>Why?</i> to see a heatmap of the strokes that BLIP links to the guessed word.</li>
+</ul>
+<h3>4.4.3 Mode 3: the AI draws for you</h3>
+<p>The player types an animal or an object, in Vietnamese or English. The app turns the word into a CLIP text vector with the five sketch templates and compares it with the image vectors of all 13,800 drawings. This is text-to-image retrieval, direction 3 of the assignment. If the word is one of the 345 categories, the search stays inside that category and returns its most typical drawing. Any other word, for example <i>a motorcycle</i> or <i>kitten</i>, is searched in all drawings and returns the closest meaning. The chosen drawing is redrawn stroke by stroke, in the order its author drew it, and BLIP captions the result as a check. <i>Draw another</i> shows the next match. The AI does not invent a new drawing: it finds a real one, which keeps the mode fast and honest about what CLIP can do.</p>
+<h3>4.4.4 Mode 4: watch the AI think</h3>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/app_replay.png" style="width:96%"><figcaption>Figure 4.4: Replay of a real drawing from the test set: CLIP changes its mind as strokes are added</figcaption></figure>
+<p>This mode needs no drawing skill, which makes it useful for a presentation. It takes a real drawing from the test set and replays it in 20 steps, in the order the person drew it, while CLIP's guesses update. At the end it reports after what share of the ink the first right guess appeared. Experiment E2 does the same for 3,450 drawings.</p>
+
+<h2>4.5 Implementation</h2>
+<table><caption>Table 4.1: Source files</caption>
+<tr><th>File</th><th>Lines</th><th>Content</th></tr>
+<tr><td><code>doodle.py</code></td><td class=num>243</td><td>Turn pen strokes or a canvas into a clean image, and let CLIP guess what it shows.</td></tr><tr><td><code>vlm.py</code></td><td class=num>193</td><td>Model wrappers: CLIP guesses what a sketch shows, BLIP describes it and answers questions.</td></tr><tr><td><code>app.py</code></td><td class=num>421</td><td>DoodleMind: you draw, CLIP guesses while you draw, BLIP describes and explains.</td></tr><tr><td><code>evaluate.py</code></td><td class=num>296</td><td>Experiments on real Quick, Draw! drawings. Each task writes results/<task>.json.</td></tr><tr><td><code>figures.py</code></td><td class=num>206</td><td>Draw the result figures from results/*.json. Run after evaluate.py.</td></tr><tr><td><code>plays.py</code></td><td class=num>59</td><td>Statistics of the rounds played in the app (data/plays.jsonl and data/plays/*.png).</td></tr><tr><td><code>e2e.py</code></td><td class=num>103</td><td>E7: test the whole app through the browser, like a player would.</td></tr><tr><td><code>download.py</code></td><td class=num>59</td><td>Download the models and a small, real sample of the Quick, Draw! dataset.</td></tr>
+</table>
+<p>The app uses Gradio 6 and runs on an Apple M1 with 8 GB of memory. All models run in half precision on the M1 GPU, so the four models fit in memory together. Some details that took real work:</p>
+<ul>
+<li><b>Canvas clean-up.</b> The browser sends a 600 × 600 picture with a transparent background and the drawing somewhere in it. <code>from_canvas()</code> finds the ink, crops a square around it, adds the same margin as in the training drawings and scales it to 256 × 256. A thin brush becomes a hair-thin line after scaling, which hurts recognition (E4), so the function estimates the line width (ink area divided by line length) and thickens lines that are too thin.</li>
+<li><b>Live guesses.</b> Gradio sends a change event after each stroke. If the player draws faster than the model answers, only the newest canvas is processed and older requests are dropped.</li>
+<li><b>Start-up.</b> All models are loaded and run once before the page opens, so the first player does not wait.</li>
+</ul>
+<h1>CHAPTER 5. EXPERIMENTS AND RESULTS</h1>
+<h2>5.1 Set-up</h2>
+<p>All numbers come from <code>evaluate.py</code> and are stored in <code>results/*.json</code>. The test set is the 10,350 drawings described in Section&nbsp;4.2: 30 per category, never used to choose any setting. Some experiments use the first 4 or 5 test drawings per category to save time; the tables say so. <b>Top-1</b> means the right word is the first guess, which is what wins a round. <b>Top-5</b> means it is among the five guesses shown. With 345 categories, guessing at random gives 0.3% top-1.</p>
+
+<h2>5.2 E1: Which model, and which words?</h2>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/models_chart.png" style="width:100%"><figcaption>Figure 5.1: Top-1 accuracy on 10,350 drawings for three models and six ways of writing the class name (zero-shot)</figcaption></figure>
+<table><caption>Table 5.1: Top-1 / top-5 accuracy (%) on 10,350 test drawings, zero-shot</caption><tr><th>Class name written as</th><th class=num>CLIP ViT-B/32</th><th class=num>CLIP ViT-B/16</th><th class=num>BLIP ITC</th></tr><tr><td>bare label</td><td class=num>19.8 / 38.8</td><td class=num>22.0 / 40.8</td><td class=num>20.7 / 37.8</td></tr><tr><td>“a photo of a ….”</td><td class=num>19.6 / 40.4</td><td class=num>21.7 / 41.4</td><td class=num>20.9 / 37.4</td></tr><tr><td>“a drawing of a ….”</td><td class=num>22.6 / 43.8</td><td class=num>25.2 / 46.9</td><td class=num>21.8 / 39.1</td></tr><tr><td>“a black and white sketch of a ….”</td><td class=num>21.5 / 42.2</td><td class=num>24.0 / 44.4</td><td class=num>–</td></tr><tr><td>“a doodle of a ….”</td><td class=num>22.5 / 43.9</td><td class=num>23.9 / 44.0</td><td class=num>–</td></tr><tr><td>average of the 5 sketch templates</td><td class=num>23.4 / 45.3</td><td class=num>25.4 / 47.4</td><td class=num>22.7 / 40.9</td></tr></table>
+<p><b>Results.</b> All three models recognise doodles far above chance without seeing a single drawing, but far below their level on photos. The best zero-shot setting, CLIP ViT-B/16 with the average of five sketch templates, gets 25.4% of the drawings right at the first guess and 47.4% in the top five.</p>
+<ul>
+<li><b>Wording matters more than we expected.</b> Telling the model that the picture is a drawing raises top-1 by about three points for both CLIP models; "a photo of a …", the template recommended for photos, is no better than the bare label. Averaging five sketch templates is the best choice for every model.</li>
+<li><b>Smaller patches help.</b> ViT-B/16 cuts the image into 196 patches instead of 49 and is about two points better than ViT-B/32. Thin strokes are easier to see in small patches.</li>
+<li><b>BLIP's contrastive score is not better than CLIP's</b>, although it uses a larger image (384 pixels). BLIP was trained on 14 million images, CLIP on 400 million, and many more drawings and icons are found in the larger web collection.</li>
+<li><b>Bad drawings are hard for everyone.</b> On the drawings that Google's own classifier also failed to recognise, CLIP's accuracy drops from 26.6% to 10.7%.</li>
+</ul>
+<p><b>What we changed in the app:</b> CLIP ViT-B/16 with the five sketch templates.</p>
+<h3>5.2.1 Where does it go wrong?</h3>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/confusions.png" style="width:100%"><figcaption>Figure 5.2: The most frequent confusions. Top: a drawing of the true class. Bottom: a drawing of the class CLIP chose.</figcaption></figure>
+<p>Most confusions are between categories that look the same when drawn in a few lines: <i>mug</i> and <i>cup</i>, <i>sweater</i> and <i>t-shirt</i>, <i>cruise ship</i> and <i>speedboat</i>, <i>octagon</i> and <i>hexagon</i> (Figure 5.2). Some are hard even for people. The odd one is <i>line</i>, which CLIP calls <i>hockey stick</i> in 27 of 30 cases: the text "a drawing of a line" describes almost every drawing, so the class vector is not specific.</p>
+
+<h2>5.3 E2: How early can it guess?</h2>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/filmstrip.png" style="width:100%"><figcaption>Figure 5.3: Four test drawings replayed in the order they were drawn. Green: right first guess; red: wrong.</figcaption></figure>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/early_chart.png" style="width:100%"><figcaption>Figure 5.4: Left: top-1 accuracy when only part of the ink is drawn. Right: how much ink the model needed for its first right guess.</figcaption></figure>
+<table><caption>Table 5.2: Top-1 accuracy (%) on 1,380 test drawings (4 per class) when only part of the ink is drawn</caption><tr><th>Ink drawn</th><th class=num>20%</th><th class=num>40%</th><th class=num>60%</th><th class=num>80%</th><th class=num>100%</th></tr><tr><td>Text + 10 examples (app)</td><td class=num>0.6</td><td class=num>4.1</td><td class=num>13.8</td><td class=num>29.1</td><td class=num>43.1</td></tr><tr><td>Text only (zero-shot)</td><td class=num>0.7</td><td class=num>2.5</td><td class=num>8.6</td><td class=num>17.6</td><td class=num>25.8</td></tr></table>
+<p><b>Results.</b> The model rarely guesses right in the first half of a drawing; accuracy climbs steeply in the last 40% of the ink (Figure 5.4). Among the drawings it eventually recognises, the median first right guess comes after 80% of the ink. This matches how people draw: first a rough outline that fits many objects (a circle is an apple, a clock or a face), then the details that decide. In Figure 5.3 the cat starts as a <i>rifle</i> and a <i>potato</i> and becomes a cat at 60% of the ink, when the ears appear; the Eiffel Tower is a <i>tent</i> until the very last stroke. The last strokes can also hurt: the bicycle is right at 60–80% but becomes a <i>motorbike</i> when the spokes are added, and the snowman turns into a <i>teapot</i> when its arm is drawn.</p>
+<p>This matters for the game, which ends at the first right guess. 54.8% of the drawings are right at some point while they are being drawn, against 43.1% for the finished drawing. A guesser that only looked at finished drawings would underestimate how often players win.</p>
+<p><b>What we changed in the app:</b> the game shows guesses from the first stroke, because the wrong guesses are part of the fun, but a round is only won when the right word is the first guess.</p>
+
+<h2>5.4 E3: Learning from a few drawings</h2>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/fewshot_chart.png" style="width:74%"><figcaption>Figure 5.5: Top-1 accuracy with k example drawings per class</figcaption></figure>
+<table><caption>Table 5.3: Top-1 / top-5 accuracy (%) on 10,350 test drawings with k example drawings per class</caption><tr><th>k</th><th class=num>Examples only</th><th class=num>Text + examples</th></tr><tr><td>0</td><td class=num>–</td><td class=num>25.4 / 47.4 (text only)</td></tr><tr><td>1</td><td class=num>18.8 / 35.9</td><td class=num>23.4 / 43.5</td></tr><tr><td>2</td><td class=num>26.9 / 49.4</td><td class=num>31.1 / 55.6</td></tr><tr><td>5</td><td class=num>36.0 / 62.6</td><td class=num>37.9 / 65.8</td></tr><tr><td>10</td><td class=num>40.6 / 68.0</td><td class=num>41.4 / 69.7</td></tr></table>
+<p><b>Results.</b> The weight α was chosen on the teaching drawings only (5 build the prototypes, 5 are used for validation); the best value was 4. With ten examples per class, accuracy rises from 25.4% to 41.4% top-1 and top-5 from 47.4% to 69.7%. Two observations stand out:</p>
+<ul>
+<li>One example alone is worse than the class name (23.4% with text, 18.8% without). One drawing is a noisy picture of a class; the name describes all of its drawings. From two examples on, the drawings win, which agrees with the CLIP paper's finding that zero-shot is worth a few labelled examples [2].</li>
+<li>Text and examples together are always better than examples alone, but the gap shrinks as examples are added. The text matters most when there are few examples, which is exactly the situation when a player teaches a new word.</li>
+</ul>
+<p>The gain is not evenly spread. Of the 345 classes, 291 improve and 36 get worse. The biggest winners are classes whose name says little about the drawing's shape, such as <i>swing set</i> (0% → 70%) and <i>cookie</i> (0% → 67%). A few classes lose because their ten examples are not typical; <i>bicycle</i> drops from 83% to 53%.</p>
+<p><b>What we changed in the app:</b> ten example drawings per class, α = 4. The per-class accuracy in this setting decides the game levels: 81 easy, 158 medium and 106 hard words.</p>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/easy_hard.png" style="width:100%"><figcaption>Figure 5.6: The easiest and the hardest classes in the app's setting, with a test drawing of each</figcaption></figure>
+
+<h2>5.5 E4: Line width and colours</h2>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/style_strip.png" style="width:100%"><figcaption>Figure 5.7: One test drawing rendered six ways, with top-1 accuracy on 1,725 drawings (zero-shot)</figcaption></figure>
+<table><caption>Table 5.4: Top-1 / top-5 accuracy (%) on 1,725 test drawings (5 per class), zero-shot</caption><tr><th>Rendering</th><th class=num>Top-1</th><th class=num>Top-5</th></tr><tr><td>Width 1 px</td><td class=num>24.2</td><td class=num>46.7</td></tr><tr><td>Width 3 px</td><td class=num>25.6</td><td class=num>46.6</td></tr><tr><td>Width 6 px</td><td class=num>25.7</td><td class=num>48.0</td></tr><tr><td>Width 10 px</td><td class=num>22.7</td><td class=num>43.2</td></tr><tr><td>Width 16 px</td><td class=num>17.2</td><td class=num>34.1</td></tr><tr><td>White lines on black, 6 px</td><td class=num>24.8</td><td class=num>44.6</td></tr></table>
+<p><b>Results.</b> Lines of 3 to 6 pixels (at 256 × 256) work best. Very thick lines lose eight points: they fill in small details such as eyes and spokes. White lines on black are slightly worse than black on white, which is how most drawings on the web look.</p>
+<p><b>What we changed in the app:</b> the canvas clean-up thickens lines thinner than about 4 pixels after scaling, and the brush is fixed at a medium width.</p>
+
+<h2>5.6 E5: What can BLIP do with doodles?</h2>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/blip_examples.png" style="width:100%"><figcaption>Figure 5.8: BLIP's caption (with the opening "a drawing of") and its answer to "what is this a drawing of?"</figcaption></figure>
+<table><caption>Table 5.5: BLIP on 345 drawings (one per class)</caption><tr><th>Test</th><th class=num>Result</th></tr><tr><td>Caption contains the class name, opening “a picture of”</td><td class=num>18.6%</td></tr><tr><td>Caption contains the class name, opening “a drawing of”</td><td class=num>18.8%</td></tr><tr><td>VQA answer to “what is this a drawing of?” names the class</td><td class=num>16.8%</td></tr></table>
+<p><b>Captions.</b> With a strict test, the caption contains the class name in only 18.8% of the 345 drawings (one per class). The test is too strict: BLIP often names a close object, such as <i>truck</i> for a car, <i>woman</i> for the Mona Lisa or <i>boat</i> for an aircraft carrier. In many other cases it describes what a few lines really look like: a tree drawn as a cloud on a stick becomes "a cloud with a black outline". In 146 of 345 captions BLIP adds "on a white background", a phrase that is common in product photos of its training data.</p>
+<p><b>Questions.</b> The answer to "what is this a drawing of?" names the class in 16.8% of the drawings. BLIP is more useful for questions about parts, which CLIP cannot answer at all: "does it have wings?", "how many legs?". We show this live in Mode 2 rather than measure it, because we would have to write the answers ourselves.</p>
+<p><b>Correcting CLIP.</b> We let CLIP propose its top five words and BLIP's matching head pick one (690 drawings). This does not help: CLIP alone gets 24.9% right, CLIP followed by BLIP 24.8%, although the right word is among the five candidates in 46.8% of the cases. BLIP's matching head was fine-tuned on COCO photos and is not more reliable than CLIP on drawings. In our earlier project with photos, the same two-stage idea gained 24 points. A method that works in one domain must be tested again in the next.</p>
+<h3>5.6.1 Where does BLIP look?</h3>
+<figure><img src="/Users/apple/study/CV/doodle-project/figures/heatmaps_sketch.png" style="width:100%"><figcaption>Figure 5.9: Grad-CAM on BLIP's cross-attention for the class word in "a drawing of a …"</figcaption></figure>
+<p>The heatmaps (Figure 5.9) show that the word attends to the strokes, not to the empty paper, and often to the parts that decide the class: the ears and whiskers of the cat, the shell of the snail. This makes the <i>Why?</i> button useful as an explanation, even when the caption is wrong.</p>
+
+<h2>5.7 E6: Is it fast enough?</h2>
+<table><caption>Table 5.6: Time per request on an Apple M1 (8 GB), average of 20 runs after warm-up</caption><tr><th>Request</th><th class=num>Seconds</th></tr><tr><td>CLIP guess</td><td class=num>0.038</td></tr><tr><td>BLIP caption</td><td class=num>0.467</td></tr><tr><td>BLIP answer</td><td class=num>0.149</td></tr><tr><td>BLIP heatmap</td><td class=num>0.153</td></tr></table>
+<p>A guess takes 0.04 seconds, so the game can answer after every stroke without the player noticing a delay. BLIP is used only at the end of a round or on request, where half a second is acceptable. All four models run at the same time on a laptop with 8 GB of memory, in half precision.</p>
+
+<h2>5.8 E7: Testing through the real interface</h2><p>The experiments above feed rendered pictures straight into the model. A player instead draws with a mouse on a 600 × 600 canvas, and the picture goes through the browser and our clean-up. To test this whole path, <code>e2e.py</code> opens the app in Chrome and redraws 60 real test drawings (one each from 60 random classes) with mouse movements, stroke by stroke, in Mode 2. It then reads CLIP's first guess from the page. <code>e2e_score.py</code> compares this with the same drawings rendered directly.</p><table><caption>Table 5.7: The same 60 drawings through the app and rendered directly (text + 10 examples)</caption><tr><th>Path</th><th class=num>Top-1</th></tr><tr><td>Drawn on the canvas, through the browser and the clean-up</td><td class=num>38.3%</td></tr><tr><td>Rendered directly from the strokes</td><td class=num>45.0%</td></tr><tr><td>Same first guess on both paths</td><td class=num>53.3%</td></tr></table><p>The interface loses some accuracy: 38.3% against 45.0%. In counts, 6 drawings were right only when rendered directly (for example knee → leg, see saw → squiggle, baseball → helmet) and 2 were right only through the app (piano, spoon). With 60 drawings one drawing is 1.7 points, so the gap is a handful of cases and the estimate is rough. More telling is that the two paths agree on the first guess in only 53.3% of the cases, even when both are wrong. Many sketches sit close to two or three classes, and a slightly different line width or position is enough to swap the top guess.</p><p>We also checked the clean-up alone. A script drew 690 test drawings (two per class) the way the browser does, on a 600-pixel transparent canvas with a round brush, and passed them through <code>from_canvas</code>. This reached 42.3% against 42.9% for direct rendering, so the clean-up itself costs less than one point; the rest of the gap comes from the browser (mouse events, the Sketchpad's own drawing) and from chance. Our first run of the test gave only 33.3%, but the cause was the test, not the app: it read the guess before the last stroke had been processed. The final script waits until the guess has stayed the same for three seconds. This kind of mistake is exactly what testing the real interface is meant to catch.</p>
+
+<h1>CHAPTER 6. CONCLUSION</h1>
+<h2>6.1 Answers to the research questions</h2>
+<table><caption>Table 6.1: What we found</caption>
+<tr><th>#</th><th>Answer</th></tr>
+<tr><td>RQ1</td><td>Yes, but far below photo level: 25.4% top-1 among 345 classes without training. Sketch wording helps by about three points; CLIP ViT-B/16 is the best of the three models.</td></tr>
+<tr><td>RQ2</td><td>Late. The median first right guess comes after 80% of the ink; early strokes fit too many objects.</td></tr>
+<tr><td>RQ3</td><td>A lot. Ten drawings per class raise top-1 to 41.4%. One drawing alone is worse than the name; name and drawings together are best.</td></tr>
+<tr><td>RQ4</td><td>Yes. Lines of 3–6 pixels work best; very thick lines cost about eight points.</td></tr>
+<tr><td>RQ5</td><td>Partly. BLIP describes drawings with close words and shows sensible heatmaps, but it does not improve CLIP's guesses.</td></tr>
+<tr><td>RQ6</td><td>Yes. A guess takes 0.04 seconds on an M1 laptop.</td></tr>
+</table>
+
+<h2>6.2 What we learned</h2>
+<ul>
+<li><b>A VLM is a classifier you can write.</b> The class list of DoodleMind is a text file. Adding a word means adding a line, and the wording of that line changes the accuracy.</li>
+<li><b>Domain matters more than model size.</b> The same CLIP that finds the right photo for most captions gets only one doodle in four right. The same two-stage method that gained 24 points on photos gains nothing on drawings.</li>
+<li><b>A few examples beat clever prompts.</b> Ten drawings per class gave four times more than the best prompt. Because CLIP's image and text vectors live in different regions, the two sources must be combined at the level of scores.</li>
+<li><b>Measure before you design.</b> The game levels, the line width, the prompts and the number of examples in the app all come from the experiments.</li>
+<li><b>Test the real thing.</b> Drawing with a mouse through the browser costs a few points compared with clean rendered pictures (Section&nbsp;5.8), and our first automatic test of the interface was itself wrong. Numbers measured offline are an upper bound for what players see.</li>
+</ul>
+
+<h2>6.3 Limitations</h2>
+<ul>
+<li>The test set comes from Quick, Draw!, which is mostly drawn by players from English-speaking countries. Drawings by Vietnamese players may differ, which we could not measure on a large scale.</li>
+<li>The caption and VQA tests count exact words and therefore under-estimate BLIP; a human judgement would be fairer but was not done for all 345 drawings.</li>
+<li>The weight α reached the top of the range we tried (Section&nbsp;5.4); a wider search might give slightly better results.</li>
+<li>We did not fine-tune any model. Training a small classifier on CLIP features with more drawings, or fine-tuning CLIP on sketches, would certainly be more accurate, but would no longer show what the models can do out of the box.</li>
+</ul>
+
+<h2>6.4 Future work</h2>
+<ul>
+<li>A reverse game: BLIP draws nothing, but asks yes/no questions about the player's drawing until it can name it.</li>
+<li>Use the stroke order directly, for example with a small sequence model on top of CLIP, so the game can guess earlier.</li>
+<li>Collect a larger set of drawings by Vietnamese players through the game itself, and add local words such as <i>nón lá</i> or <i>bánh chưng</i> as new categories.</li>
+</ul>
+
+<h1>REFERENCES</h1>
+<div class=refs>
+<p>[1] T. Baltrušaitis, C. Ahuja and L.-P. Morency, "Multimodal Machine Learning: A Survey and Taxonomy," IEEE TPAMI, vol. 41, no. 2, 2019.</p>
+<p>[2] A. Radford et al., "Learning Transferable Visual Models From Natural Language Supervision," ICML, 2021. arXiv:2103.00020.</p>
+<p>[3] A. Dosovitskiy et al., "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale," ICLR, 2021. arXiv:2010.11929.</p>
+<p>[4] J. Li, D. Li, C. Xiong and S. Hoi, "BLIP: Bootstrapping Language-Image Pre-training for Unified Vision-Language Understanding and Generation," ICML, 2022. arXiv:2201.12086.</p>
+<p>[5] J. Devlin, M.-W. Chang, K. Lee and K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding," NAACL, 2019. arXiv:1810.04805.</p>
+<p>[6] J. Li, D. Li, S. Savarese and S. Hoi, "BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models," ICML, 2023. arXiv:2301.12597.</p>
+<p>[7] H. Liu, C. Li, Q. Wu and Y. J. Lee, "Visual Instruction Tuning," NeurIPS, 2023. arXiv:2304.08485.</p>
+<p>[8] R. R. Selvaraju et al., "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization," ICCV, 2017. arXiv:1610.02391.</p>
+<p>[9] W. Liang, Y. Zhang, Y. Kwon, S. Yeung and J. Zou, "Mind the Gap: Understanding the Modality Gap in Multi-modal Contrastive Representation Learning," NeurIPS, 2022. arXiv:2203.02053.</p>
+<p>[10] R. Zhang et al., "Tip-Adapter: Training-free Adaption of CLIP for Few-shot Classification," ECCV, 2022. arXiv:2111.03930.</p>
+<p>[11] J. Jongejan, H. Rowley, T. Kawashima, J. Kim and N. Fox-Gieg, "The Quick, Draw! A.I. Experiment," Google, 2016. Dataset: github.com/googlecreativelab/quickdraw-dataset (CC BY 4.0). See also D. Ha and D. Eck, "A Neural Representation of Sketch Drawings," ICLR, 2018. arXiv:1704.03477.</p>
+<p>[12] H. Wang, S. Ge, E. P. Xing and Z. C. Lipton, "Learning Robust Global Representations by Penalizing Local Predictive Power," NeurIPS, 2019. arXiv:1905.13549 (ImageNet-Sketch).</p>
+<p>[13] T. Wolf et al., "Transformers: State-of-the-Art Natural Language Processing," EMNLP System Demonstrations, 2020.</p>
+<p>[14] A. Abid et al., "Gradio: Hassle-Free Sharing and Testing of ML Models in the Wild," 2019. arXiv:1906.02569.</p>
+</div>
+
+<h1>APPENDIX: HOW TO RUN THE PROGRAM</h1>
+<p>Python 3.12 and about 3 GB of free disk space are needed. In the project folder:</p>
+<pre>python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python download.py     # models (about 2 GB) and 13,800 drawings (7 MB), once
+.venv/bin/python app.py          # open http://127.0.0.1:7860</pre>
+<p>To repeat the experiments and draw the figures (about two hours on an M1 with 8 GB):</p>
+<pre>.venv/bin/python evaluate.py models style fewshot early blip speed
+.venv/bin/python figures.py
+uv run --with playwright python e2e.py 60    # E7, with the app running
+.venv/bin/python plays.py                    # E8, after playing some rounds</pre>
