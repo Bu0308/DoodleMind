@@ -1,4 +1,4 @@
-"""DoodleMind: you draw, CLIP guesses while you draw, BLIP describes and explains.
+"""DoodleMind, a drawing game: CLIP guesses while you draw, BLIP describes and explains.
 
 Run:  python app.py   then open http://127.0.0.1:7860
 The game page (web/) is served at /, its API (game.py) at /api, and the
@@ -292,7 +292,7 @@ PICK_BRUSH = """() => {
 
 with gr.Blocks(title="DoodleMind") as demo:
     board = gr.State(json.loads((DATA / "leaderboard.json").read_text()) if (DATA / "leaderboard.json").exists() else {})
-    gr.Markdown("# ✏️ DoodleMind: you draw, the AI guesses\nCLIP guesses after every stroke. BLIP describes your drawing, answers questions and shows where it looks.")
+    gr.Markdown("# ✏️ DoodleMind lab\nCLIP guesses after every stroke. BLIP describes your drawing, answers questions and shows where it looks.")
     with gr.Tabs():
         with gr.Tab("🎮 20-second challenge"):
             state = gr.State({})

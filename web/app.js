@@ -400,8 +400,8 @@ function home(root) {
   <div class="spread">
     <section class="page left">
       <div class="row"><a class="logo" href="#/"><img class="logo-mark" src="mark.png" alt="" width="44" height="44"><span>Doodle<span class="mind">Mind</span></span></a><span class="spacer"></span>${muteBtn()}</div>
-      <h1 class="home-h1">You draw, <span class="scribble-under">AI guesses!</span></h1>
-      ${aiCol("chao", `<span>Hi! Draw anything and I'll take a guess.</span><small>I know 345 things, from a cat to the Eiffel Tower.</small>`, "", "compact hello")}
+      <h1 class="home-h1">Draw it. <span class="scribble-under">I'll guess it!</span></h1>
+      ${aiCol("chao", `<span>Hi! I know everything!</span><small>From a cat to the Eiffel Tower. Try me!</small>`, "", "compact hello")}
       ${store.account
         ? `<p class="acct-line">${icon("user-round")}<span>You are playing as <b>${esc(store.account)}</b>.</span> <a href="#/account">Change</a></p>`
         : `<form class="field" data-form><label for="pn">Your name or team</label>
@@ -1390,7 +1390,7 @@ function roomGame(root, sess) {
 }
 
 /* ------------------------------------------------------------------ router */
-const ROUTES = { account: [account, "Account"], "": [home, "You draw, AI guesses!"], play: [play, "Playing"], result: [over, "Result"],
+const ROUTES = { account: [account, "Account"], "": [home, "Draw it. I'll guess it!"], play: [play, "Playing"], result: [over, "Result"],
   daily: [dailyPage, "Daily challenge"], levels: [levelsPage, "Levels"], room: [roomPage, "Class room"], badges: [badgesPage, "Badges"],
   free: [free, "Free draw"], "ai-draws": [aiDraw, "AI draws"], "ai-thinks": [replayScreen, "Watch the AI think"] };
 const app = $("#app");

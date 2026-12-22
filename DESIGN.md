@@ -106,4 +106,6 @@ Inspired by one-button arcade games: start in one tap, short rounds, a single nu
 - A separate static page for GitHub Pages; the game's own home stays as it is. English, for teachers and students first, then course reviewers; desktop first (projector), phones too.
 - Same brand: paper #fbf7ee, ink #2b2b2b, button orange #cc4a0b, Mali for headings and Patrick Hand for text (Google Fonts), the robot head `mark.png` as the logo.
 - Every picture is a real screenshot from `figures/`, cropped and saved as WebP in `site/img/`.
+- The hero has a greeter: the blue Free draw robot of `web/robots.js` with the greeting face, pasted as inline SVG. It waves when it comes into view, on hover and on a click (a click also changes its words); its eyes follow the pointer. Beside the window on desktops, on its top edge below 1024px. No waving under reduced motion.
+- The three steps are one row each, with the game screen up to 850px wide and never cropped: the same cat from the first line to the right guess. Phones get their own upright pictures (`round-N-phone.webp`), so the game text stays readable.
 - Sections: hero, one round in three steps, seven modes as tabs, class room, the two models (dark section), how to run it, close. "Get the game" points to the run section until there is an online version.

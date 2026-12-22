@@ -1,6 +1,8 @@
 <p align="center"><img src="figures/logo.png" alt="DoodleMind logo: an orange robot with a light-bulb idea" width="300"></p>
 
-# DoodleMind: you draw, AI guesses!
+# DoodleMind
+
+**Draw it. I'll guess it!**
 
 A drawing game where an AI does the guessing. You sketch an English word, **CLIP** guesses again after every stroke, and **BLIP** describes your drawing, answers questions about it and shows where it is looking.
 It runs fully on your own machine, with no internet needed, and friends can play from their phones over Wi-Fi.
