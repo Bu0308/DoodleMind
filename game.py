@@ -9,7 +9,8 @@ Rules of the Challenge (one run):
     x1 for the first 3 words in a row, then x1.5, x2, x2.5, up to x3.
   * Time up or skip: you lose a heart and the streak. No hearts left: game over.
   * The leaderboard keeps each player's best run.
-The server keeps the clock and the score, so the page cannot cheat.
+The server keeps the clock and the score, so a page cannot change them. It cannot tell who
+made a drawing, or how.
 Daily (the same 10 words for everyone today, first try counts) and Levels (5 words,
 pass with 3) use the same judge, without hearts.
 """
@@ -20,7 +21,7 @@ import random
 import threading
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -31,7 +32,7 @@ from PIL import Image
 from pydantic import BaseModel, Field
 
 import vlm
-from auth import GUEST, account_from, clean_name, is_taken, read_users
+from auth import GUEST, account_from, clean_name, is_taken, key, read_users
 from badges import STAGES, badges_of, read_json, record, write_json
 from doodle import DATA, calm, drawing_index, find_drawings, from_canvas, game_guesser, load_drawings, render, split
 
@@ -54,6 +55,7 @@ GAME_MIN = 40  # words the AI gets right under 40 % of the time stay out of the 
 # A word counts as guessed when it is among the AI's first k guesses with at least p.
 ACCEPT = {"Easy": (1, 0.0), "Medium": (2, 0.15), "Hard": (3, 0.15)}
 LAN_URL = None  # set by app.py --lan: the address friends on the same Wi-Fi open
+KEEP_DAYS = 30  # drawings are deleted after this many days; 0 saves none (app.py --keep-days)
 
 
 def levels():
@@ -146,9 +148,38 @@ def board_out(board, me=None):
     return {"rows": top, "rank": rank, "players": len(rows), "me_points": board.get(me) if me else None}
 
 
-def save_round(player, level, word, image, guessed, seconds, points, guesses, mode="challenge"):
-    """Every word is saved, so the players' own drawings become a test set (plays.py)."""
+SWEPT = None  # the day old drawings were last deleted
+
+
+def forget_old():
+    """Delete drawings and their records once they are older than KEEP_DAYS. Call with FILES held."""
+    global SWEPT
+    SWEPT = today()
+    if not KEEP_DAYS:
+        return
+    first = (datetime.now() - timedelta(days=KEEP_DAYS)).strftime("%Y%m%d")
+    for f in PLAYS.glob("*.png"):
+        if f.name[:8].isdigit() and f.name[:8] < first:
+            f.unlink(missing_ok=True)
+    log = DATA / "plays.jsonl"
+    if log.exists():
+        lines = log.read_text().splitlines(True)
+        # each line starts with {"time": "20261213-…
+        keep = [x for x in lines if not (x[10:18].isdigit() and x[10:18] < first)]
+        if len(keep) < len(lines):
+            tmp = log.with_suffix(".tmp")
+            tmp.write_text("".join(keep))
+            tmp.replace(log)
+
+
+def save_round(player, level, word, image, guessed, seconds, points, guesses, mode="challenge", keep=True):
+    """Words are saved for KEEP_DAYS, so the players' own drawings become a test set (plays.py).
+    keep: False when the player asked not to."""
+    if not keep or not KEEP_DAYS:
+        return
     with FILES:
+        if SWEPT != today():
+            forget_old()
         PLAYS.mkdir(exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")[:-3]
         if image is not None:
@@ -182,6 +213,11 @@ def seconds_for(solved):
 
 def today():
     return datetime.now().strftime("%Y-%m-%d")
+
+
+def row_of(board, player):
+    """The name on this board that belongs to the player: "an" and " An " are one person."""
+    return next((n for n in board if key(n) == key(player)), None)
 
 
 def daily_plan(day):
@@ -255,11 +291,13 @@ class Run:
     """One game for one player. mode: "challenge" (3 hearts, endless), "daily" (today's
     10 words, no hearts) or "levels" (5 words of one level, no hearts)."""
 
-    def __init__(self, player, mode="challenge", stage=None):
+    def __init__(self, player, mode="challenge", stage=None, keep=True, ticket=""):
         self.id = uuid.uuid4().hex
         self.player = player
         self.mode = mode
         self.stage = stage
+        self.keep = keep  # save the drawings?
+        self.ticket = ticket  # daily: made up by the page, so it can come back to this run
         self.day = today()
         self.plan = daily_plan(self.day) if mode == "daily" else None
         self.total = {"daily": DAILY_WORDS, "levels": STAGE_WORDS}.get(mode)
@@ -279,6 +317,7 @@ class Run:
         self.pending = 0  # drawings sent in time that the AI has not looked at yet
         self.best = None  # (seconds, word, image) of the fastest solved word
         self.summary = None
+        self.history = []  # daily only: the words so far, for a page that comes back
         self.created = time.time()
         self.lock = threading.Lock()
 
@@ -342,13 +381,14 @@ class Run:
 
     def fail(self, reason):
         """Time up or skip: the streak ends; in the Challenge a heart goes too."""
-        save_round(self.player, self.level, self.word, self.last_image, False, min(self.elapsed(), self.limit), 0, self.last_guesses, self.mode)
+        save_round(self.player, self.level, self.word, self.last_image, False, min(self.elapsed(), self.limit), 0, self.last_guesses, self.mode, self.keep)
         if self.lives is not None:
             self.lives -= 1
         self.streak = 0
         word = self.word
         done = (self.lives is not None and self.lives <= 0) or self.last_word()
         self.phase = "over" if done else "between"
+        self.remember(self.last_image, ok=False, skipped=reason == "skip")
         out = {"event": "fail", "reason": reason, "word": word_out(word), "state": self.state()}
         if done:
             out["summary"] = self.finish()
@@ -365,13 +405,40 @@ class Run:
         self.best_streak = max(self.best_streak, self.streak)
         if self.best is None or elapsed < self.best[0]:
             self.best = (elapsed, self.word, image)
-        save_round(self.player, self.level, self.word, image, True, elapsed, points, guesses, self.mode)
+        save_round(self.player, self.level, self.word, image, True, elapsed, points, guesses, self.mode, self.keep)
         self.phase = "over" if self.last_word() else "between"
+        self.remember(image, ok=True, seconds=round(elapsed, 1), points=points)
         out = {"event": "solved", "points": points, "multiplier": mult, "seconds": round(elapsed, 1),
                "rank": rank, "word": word_out(self.word), "state": self.state()}
         if self.phase == "over":
             out["summary"] = self.finish()
         return out
+
+    def remember(self, image, **result):
+        """Daily: note the word that just ended and put the score so far on today's board, so
+        neither a reload nor a restart gives a second first try."""
+        if self.mode != "daily":
+            return
+        self.history.append({"word": word_out(self.word), "img": png_url(image) if image is not None else None, **result})
+        with FILES:
+            self.save_daily()
+
+    def save_daily(self):
+        """Call with FILES held. Returns the day's board."""
+        boards = read_json(DAILY, {})
+        day = boards.setdefault(self.day, {})
+        if self.player != GUEST:
+            day[self.player] = self.score
+            write_json(DAILY, {d: b for d, b in boards.items() if d >= self.day[:4]})  # keep this year
+        return day
+
+    def come_back(self):
+        """The page was closed or reloaded. The clock ran on, so the word may be over."""
+        if self.phase == "draw" and not self.pending and self.elapsed() > self.limit + GRACE:
+            self.fail("time")
+        if self.phase == "between":
+            self.pick()
+        return {"state": self.state(), "best": None, "history": self.history, "summary": self.summary}
 
     def finish(self):
         """Record the game once: leaderboard, daily board or level stars, then badges."""
@@ -391,13 +458,8 @@ class Run:
                     write_json(BOARD, board)
                 out |= {"previous_best": before, "record": beat, "board": board_out(board, self.player)}
             elif self.mode == "daily":
-                boards = read_json(DAILY, {})
-                day = boards.setdefault(self.day, {})
-                counted = self.player != GUEST and self.player not in day
-                if counted:
-                    day[self.player] = self.score
-                    write_json(DAILY, {d: b for d, b in boards.items() if d >= self.day[:4]})  # keep this year
-                out |= {"day": self.day, "counted": counted, "board": board_out(day, self.player)}
+                day = self.save_daily()
+                out |= {"day": self.day, "counted": self.player != GUEST, "board": board_out(day, self.player)}
             else:
                 stars = stars_for(self.solved)
                 out |= {"stage": self.stage, "stages": STAGES, "stars": stars, "best_stars": self.save_stars(stars),
@@ -433,6 +495,22 @@ class Run:
 
 
 RUNS: dict[str, Run] = {}
+DAILY_START = threading.Lock()  # one name starts today's words once
+
+
+def daily_open(run):
+    """Today's words, started and not finished."""
+    return run.mode == "daily" and run.day == today() and run.phase != "over"
+
+
+def started_by(player):
+    """Every unfinished daily run under this name."""
+    return [r for r in list(RUNS.values()) if daily_open(r) and key(r.player) == key(player)]
+
+
+def daily_run(player, ticket, signed_in):
+    """The unfinished run this player may go on with: the page has its ticket, an account needs none."""
+    return next((r for r in started_by(player) if signed_in or (ticket and r.ticket == ticket)), None)
 
 
 def get_run(run_id):
@@ -447,10 +525,13 @@ MAX_RUNS = 2000  # far more than a classroom; stops a script from filling the me
 
 def clean_runs():
     old = time.time() - 3 * 3600
-    for k in [k for k, r in RUNS.items() if r.created < old]:
-        RUNS.pop(k, None)
-    for k in list(RUNS)[: max(0, len(RUNS) - MAX_RUNS + 1)]:  # oldest first
-        RUNS.pop(k, None)
+    gone = [k for k, r in list(RUNS.items()) if r.created < old and not daily_open(r)]  # today's words wait until midnight
+    left = [k for k in list(RUNS) if k not in set(gone)]
+    for k in gone + left[: max(0, len(left) - MAX_RUNS + 1)]:  # oldest first
+        run = RUNS.pop(k, None)
+        if run and run.mode == "daily":
+            with run.lock:
+                run.finish()  # never finished: it still counts for the day and the badges
 
 
 # ------------------------------------------------------------------- API ----
@@ -465,6 +546,8 @@ class NewRun(BaseModel):
     player: str = Field("", max_length=100)
     mode: str = Field("challenge", pattern="^(challenge|daily|levels)$")
     stage: int = Field(1, ge=1, le=STAGES)
+    ticket: str = Field("", max_length=64)  # daily: the same one again goes on with the unfinished run
+    keep: bool = True  # False: do not save the drawings
 
 
 class Claim(BaseModel):
@@ -505,6 +588,7 @@ def meta():
         "words": sorted((word_out(w) for w in VI), key=lambda w: w["en"].lower()),
         "pool": len(drawing_index()[0]),
         "lan_url": LAN_URL,
+        "keep_days": KEEP_DAYS,
     }
 
 
@@ -516,22 +600,37 @@ def board(me: str = ""):
 @api.post("/run")
 def new_run(body: NewRun, authorization: str = Header(default="")):
     clean_runs()
-    player = account_from(authorization)
-    if not player:
-        player = clean_name(body.player) or GUEST
-        if is_taken(player):
-            raise HTTPException(409, "This name belongs to an account. Sign in to play under it, or pick another name.")
-    if body.mode == "daily" and player != GUEST:
-        played = read_json(DAILY, {}).get(today(), {}).get(player)
-        if played is not None:
-            raise HTTPException(403, f"You already played today's challenge: {played} points. Come back tomorrow!")
+    account = account_from(authorization)
+    player = account or clean_name(body.player) or GUEST
+    if not account and is_taken(player):
+        raise HTTPException(409, "This name belongs to an account. Sign in to play under it, or pick another name.")
+    if body.mode == "daily":
+        return new_daily(player, body, signed_in=bool(account))
     if body.mode == "levels" and body.stage > 1 and not progress_of(player).get(body.stage - 1):
         raise HTTPException(403, f"Pass level {body.stage - 1} first.")
-    run = Run(player, body.mode, body.stage if body.mode == "levels" else None)
+    run = Run(player, body.mode, body.stage if body.mode == "levels" else None, body.keep)
     RUNS[run.id] = run
     with run.lock:
         run.pick()
         return {"state": run.state(), "best": read_board().get(player) if body.mode == "challenge" else None}
+
+
+def new_daily(player, body, signed_in):
+    with DAILY_START:
+        run = daily_run(player, body.ticket, signed_in)
+        if run is None and player != GUEST:
+            if started_by(player):
+                raise HTTPException(403, f"{player} is in the middle of today's words. If that is you, go on in the browser where you started. If not, pick another name.")
+            board = read_json(DAILY, {}).get(today(), {})
+            played = board.get(row_of(board, player))
+            if played is not None:
+                raise HTTPException(403, f"You already played today's challenge: {played} points. Come back tomorrow!")
+        if run is None:
+            run = Run(player, "daily", keep=body.keep, ticket=body.ticket)
+            RUNS[run.id] = run
+    with run.lock:
+        run.keep = body.keep
+        return run.come_back()
 
 
 @api.post("/run/{run_id}/guess")
@@ -644,11 +743,15 @@ def run_caption(run_id: str):
 
 
 @api.get("/daily")
-def daily(me: str = "", authorization: str = Header(default="")):
-    me = account_from(authorization) or clean_name(me) or GUEST
+def daily(me: str = "", ticket: str = "", authorization: str = Header(default="")):
+    account = account_from(authorization)
+    me = account or clean_name(me) or GUEST
     board = read_json(DAILY, {}).get(today(), {})
+    row = row_of(board, me) if me != GUEST else None
+    mine = daily_run(me, ticket, bool(account))
     return {"day": today(), "words": DAILY_WORDS, "seconds": DAILY_SECONDS,
-            "played": board.get(me) if me != GUEST else None, "board": board_out(board, me)}
+            "played": board.get(row) if not mine else None, "board": board_out(board, row or me),
+            "unfinished": {"word": min(len(mine.history) + 1, DAILY_WORDS), "score": mine.score} if mine else None}
 
 
 @api.get("/levels")

@@ -28,7 +28,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python app.py --lan      # let phones and laptops on the same Wi-Fi join
 ```
 
-With `--lan` the server prints an address for your friends (for example `http://192.168.2.37:7860`), and the home page shows it too. Everyone shares one leaderboard.
+With `--lan` the server prints an address for your friends (for example `http://192.168.2.37:7860`), and the home page shows it too. Everyone shares one leaderboard. Without `--lan` phones cannot join, and the class room says so.
 On the first start the app computes features for the 3,450 example drawings (about a minute) and caches them in `data/examples.pt`.
 
 ## Challenge rules
@@ -43,16 +43,16 @@ Inspired by one-button games: start right away, short runs, one number to beat, 
 - Easy words need CLIP's first guess. A Medium word also counts as CLIP's second guess and a Hard word as its third, as long as CLIP gives it at least 15 %. When the word is in CLIP's top 5 but does not count yet, the robot says "Getting warm".
 - The AI looks after every stroke, during a long stroke, and once more when time runs out. What counts is when your drawing reached the server, so a busy AI never costs you a heart or points.
 - Points per word = 10 + 90 × the share of time left, multiplied by your streak: x1, x1.5 after 3 words, x2 after 6, up to x3.
-- The leaderboard keeps each player's best run. The server keeps the clock and the score, so the browser cannot cheat.
+- The leaderboard keeps each player's best run. The server keeps the clock and works out the points, so a page cannot change them. It cannot check who made a drawing, or how.
 
 ## More ways to play
 
-- **Daily challenge** (`#/daily`): the same 10 words for everyone today, picked from the date (4 Easy, 4 Medium, 2 Hard). 20 seconds each, no hearts. Only a player's first try counts on today's board.
+- **Daily challenge** (`#/daily`): the same 10 words for everyone today, picked from the date (4 Easy, 4 Medium, 2 Hard). 20 seconds each, no hearts. Only a player's first try counts on today's board. Closing the page does not end it: the same browser (or account) can go on until midnight, but the clock of an open word keeps running.
 - **Levels** (`#/levels`): 50 levels of 5 words in five worlds of ten: Warm-up, Getting going, Steady hand, Tricky and Master. Get 3 words to pass and open the next level; 4 words give 2 stars, all 5 give 3. The clock goes from 22 seconds at level 1 down to 10 seconds at level 50, and the words move from all easy, through medium, to all hard. Progress is saved for named players and accounts; a guest who passes a level can type a name there and keep the stars.
-- **Class room** (`#/room`): a host creates a room and shows its 4-letter code; players join from their own phones or laptops. Everyone draws the same word at the same time for 30 seconds; faster drawings score more. The host starts each word and can end it early, and the room shows who has finished. A teacher can tick "I only run the room" to host without drawing. If the host's page is gone for 10 seconds, another player can go on; a player who closed the page gets the same seat and points back by joining with the same name.
+- **Class room** (`#/room`): a host creates a room and shows its 4-letter code; players join from their own phones or laptops. Everyone draws the same word at the same time for 30 seconds; faster drawings score more. Each player picks an avatar, which shows in the lobby, the scores and on the podium. The host starts each word and can end it early, and the room shows who has finished. A teacher can tick "I only run the room" to host without drawing. If the host's page is gone for 10 seconds, another player can go on; a player who closed the page gets the same seat and points back by joining with the same name.
 - **Badges** (`#/badges`): 14 badges for things like a first game, a streak of 6, a drawing guessed in under 3 seconds, three daily challenges, passing level 10, 25 or all 50, or winning a class room.
 
-Seven modes, each with its own robot whose 8 faces follow how confident CLIP is:
+Seven modes, each with its own robot. Its face follows how confident CLIP is, and on the menus it reacts to what you point at, type and pick:
 
 | Mode | What you do | Model |
 |---|---|---|
@@ -134,6 +134,14 @@ Batching several drawings into one CLIP call was tried but was not faster, becau
 .venv/bin/python app.py &   # then in another terminal:
 uv run --with playwright python e2e.py 60 && .venv/bin/python e2e_score.py
 ```
+
+## Players' data
+
+Everything stays on the computer that runs the game, and Gradio's usage statistics are switched off.
+
+- Each drawing is saved in `data/plays/` with the player's name, as a test set for `plays.py`, and deleted after 30 days. `app.py --keep-days 7` changes that, `--keep-days 0` saves no drawings at all.
+- Players can untick "Save my drawings" on the home, daily, levels and class room pages. Names, scores, stars and badges are kept either way.
+- Passwords are stored as hashes, but the page sends them over the Wi-Fi without encryption, so nobody should reuse one from elsewhere. After 5 wrong passwords for a name, a device waits up to 5 minutes.
 
 ## Tests
 

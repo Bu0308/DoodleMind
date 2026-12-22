@@ -62,6 +62,25 @@ class Playing(RoomTest):
         self.assertEqual(self.join("mai").status_code, 409)
 
 
+class Avatars(RoomTest):
+    def test_everyone_sees_the_avatar_a_player_picked(self):
+        self.open(avatar="cat")
+        pid = self.join("Mai", avatar="dino").json()["pid"]
+        for who in (self.host, pid):
+            self.assertEqual({p["name"]: p["avatar"] for p in self.look(who)["players"]}, {"Teacher": "cat", "Mai": "dino"})
+
+    def test_coming_back_can_change_the_avatar(self):
+        self.open()
+        pid = self.join("Mai", avatar="dino").json()["pid"]
+        self.join("Mai", pid=pid, avatar="frog")
+        self.assertEqual([p["avatar"] for p in self.look(pid)["players"] if p["me"]], ["frog"])
+
+    def test_an_avatar_is_only_a_short_plain_word(self):
+        self.open()
+        for bad in ("<img src=x>", "a" * 21, "../cat"):
+            self.assertEqual(self.join("Mai", avatar=bad).status_code, 422)
+
+
 class HostOnly(RoomTest):
     def test_the_word_ends_when_every_student_is_done(self):
         self.open(plays=False)

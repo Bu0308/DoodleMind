@@ -36,12 +36,29 @@ Decisions for the game page (`web/`). Change them here first, then in the code.
 
 ## The robot
 
-Drawn like the logo: thick ink outline, a solid coloured head, a cream screen for a face and solid oval eyes. Each mode has its own robot: Challenge is the orange logo robot with a stopwatch, Daily a yellow one with a sun on its antenna and a calendar page, Levels a red one with a flag and a star, Class room a teal one with two antennas and a megaphone, Free draw a blue round head with a crayon, AI draws a green painter with a beret and brush, AI thinks a purple TV head with a magnifier.
+Drawn like the logo, with a brush pen and a marker (`web/robots.js`): an ink line that swells, thins and never runs quite straight, colour that sits a little beside the line, a big tilted head on a small body, solid oval eyes close together. Nothing is symmetrical, and each mode has its own build, not a recoloured copy:
+
+| Mode | Robot | Its own movement |
+|---|---|---|
+| Challenge | orange, the robot of the logo, with a stopwatch | the stopwatch rattles |
+| Daily | a yellow sun with a calendar page | the rays turn |
+| Levels | tall and red, with a flag and a star | the flag flutters |
+| Class room | a wide teal teacher with glasses, bow tie and megaphone | shouts through the megaphone |
+| Free draw | a round blue one with a spring and a crayon | the spring boings |
+| AI draws | a green painter with a beret and a brush | paints, tips the beret |
+| AI thinks | a purple television with a magnifying glass | lifts the glass to its eye |
+
+The robot stands still and pays attention; it does not bounce on its own. Its eyes follow the pointer, the finger, the pen and the field being typed in, and it blinks. On the menu pages it answers what the player does (`chatty()` in `app.js`): pointing at a locked level makes it shake its head, typing a name makes it wave, typing a password makes it shut its eyes, each avatar gets its own remark. A remark goes away after about 3 seconds, and during a game the bubble belongs to the guesses. With "reduce motion" on, only the face and the words change.
+
+## Avatars
+
+Class room players pick one of twelve doodles (cat, bear, frog, bunny, penguin, octopus, ghost, cactus, mushroom, robot, dinosaur, strawberry), drawn with the same pen. A new player starts with a random one; the choice stays on the device. Avatars show in the lobby, in the live scores and on the podium at the end. Two players may pick the same one: the name tells them apart.
 
 One face for each moment (the face names are the code's keys); the numbers come from CLIP's first guess, after `calm()` in `doodle.py` has made its percentages honest:
 
 | Face | When | Bubble |
 |---|---|---|
+| chao | a menu page opens, someone joins the room | "Hi! Draw anything…" |
 | cho | no ink yet | "Waiting for you to draw…" |
 | boi-roi | first guess < 25 % | "Hmm… X?" |
 | nghi | < 50 %, or sure of a wrong word in a game | "Hmm… X? Or maybe Y?", "Is it X? If not, show me more!" |
@@ -71,12 +88,14 @@ Inspired by one-button arcade games: start in one tap, short rounds, a single nu
 - **During a run**: a toast and fanfare when the score passes the player's record; a short vibration on phones for right and wrong.
 - **Leaving a run** counts as ending it: the score is saved.
 - **Result**: "Share score" shares on phones and copies on computers.
+- **When something fails**: the sad robot says what happened and offers "Try again", on every page that loads data.
+- **Saving drawings**: one checkbox with the whole notice as its label, below the main button so it never pushes that button out of sight.
 - **Leaderboard**: runs with 0 points are not listed; accounts carry a small person icon.
 
 ## Daily, levels, class room and badges
 
 - **Top bar**: the four ways to play (Challenge, Daily, Levels, Room), a dashed line, then the three ways to explore the AI. Badges sit behind an award icon next to the sound button. On phones the top bar keeps only the four ways to play; the home page's bottom bar has all seven.
-- **Daily and levels** reuse the playing screen. Without hearts, the row under the word card shows one dot per word: green when guessed, red when missed, yellow for the current word. Skip costs nothing there.
+- **Daily and levels** reuse the playing screen. Without hearts, the row under the word card shows one dot per word: green when guessed, red when missed, yellow for the current word. Skip costs nothing there. A daily run that was left shows "Go on with word 4" on the daily page; the clock of an open word does not stop.
 - **Fair judging**: when CLIP's second or third guess counts, the bubble says "Close enough!" and which guess it was. When the word is in the top 5 but does not count yet, the robot leans in and says "Getting warm!".
 - **Levels**: 50 levels in five worlds of ten, each world under its own heading with its star count. Cards show the number, stars and "Easy words · 21 s"; locked levels are dashed, faded and show a lock. The next level to play has a dashed outline, and the page scrolls to it. On phones the cards drop the text and fit five to a row.
 - **Class room**: the join form and the host form sit side by side. In the lobby the canvas shows the room code in large letters and the join address, so a teacher can put it on the projector. The right column lists players with a crown for the host, a tick and the time for those who finished, "away" for those who are gone, and the host's "Next word" or "End this word" button. A host who only runs the room sees the word in large letters on the canvas, for the projector, and is listed last without points.

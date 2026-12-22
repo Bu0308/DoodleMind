@@ -7,6 +7,7 @@ original Gradio interface, used for the experiments, at /lab.
 import os
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")  # before gradio imports huggingface_hub
+os.environ["GRADIO_ANALYTICS_ENABLED"] = "False"  # nothing leaves this machine
 
 import json
 import random
@@ -424,7 +425,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="DoodleMind server")
     parser.add_argument("--lan", action="store_true", help="let phones and laptops on the same Wi-Fi play too")
     parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--keep-days", type=int, default=game.KEEP_DAYS, metavar="N",
+                        help="delete players' drawings after N days (default %(default)s); 0 saves none")
     args = parser.parse_args()
+    game.KEEP_DAYS = max(0, args.keep_days)
+    with game.FILES:
+        game.forget_old()
     warm_up()
     print(f"DoodleMind is ready: http://127.0.0.1:{args.port}  (lab: /lab)", flush=True)
     if args.lan:

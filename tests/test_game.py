@@ -1,10 +1,14 @@
-"""Rules of a run: points, streak, hearts, the clock, levels.
+"""Rules of a run: points, streak, hearts, the clock, levels, the daily words; passwords and saved drawings.
 
     .venv/bin/python -m unittest discover tests
 """
+import json
 import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
+from unittest import mock
 
 from fake import AI, INK, app, auth, fresh_players, game
 from fastapi.testclient import TestClient
@@ -206,6 +210,160 @@ class Levels(GameTest):
         self.assertEqual(post(f"/run/{run.id}/claim", player="lan").status_code, 409)
         self.assertEqual(post(f"/run/{run.id}/claim", player="  ").status_code, 400)
         self.assertEqual(post(f"/run/{run.id}/claim", player="Mai").status_code, 200)
+
+
+class Daily(GameTest):
+    def begin(self, player="An", ticket="t1", **body):
+        return post("/run", player=player, mode="daily", ticket=ticket, **body)
+
+    def play(self, run, right=10):
+        for i in range(game.DAILY_WORDS):
+            out = self.draw(run) if i < right else post(f"/run/{run.id}/skip").json()
+            if i < game.DAILY_WORDS - 1:
+                self.next(run)
+        return out["summary"]
+
+    def run_of(self, answer):
+        return game.RUNS[answer.json()["state"]["id"]]
+
+    def board(self):
+        return web.get("/api/daily?me=x").json()["board"]["rows"]
+
+    def test_a_name_in_other_letters_is_the_same_player(self):
+        self.play(self.run_of(self.begin("An")))
+        for name in ("an", "AN", "  An "):
+            self.assertEqual(self.begin(name, ticket="t2").status_code, 403)
+            self.assertIsNotNone(web.get("/api/daily", params={"me": name}).json()["played"])
+        self.assertEqual([r["name"] for r in self.board()], ["An"])
+
+    def test_a_reload_goes_on_with_the_same_word_and_score(self):
+        run = self.run_of(self.begin())
+        self.draw(run)
+        self.next(run)
+        page = web.get("/api/daily?me=an&ticket=t1").json()
+        self.assertEqual((page["unfinished"]["word"], page["played"]), (2, None))
+        back = self.begin().json()
+        self.assertEqual((back["state"]["id"], back["state"]["index"], back["state"]["score"]), (run.id, 2, run.score))
+        self.assertTrue(back["history"][0]["ok"])
+        self.assertTrue(back["history"][0]["img"].startswith("data:image/png"))
+
+    def test_leaving_does_not_stop_the_clock(self):
+        run = self.run_of(self.begin())
+        self.set_clock(run, 60)
+        back = self.begin().json()
+        self.assertEqual(back["state"]["index"], 2)
+        self.assertFalse(back["history"][0]["ok"])
+
+    def test_coming_back_after_the_last_word_shows_the_result(self):
+        run = self.run_of(self.begin())
+        for _ in range(game.DAILY_WORDS - 1):
+            self.draw(run)
+            self.next(run)
+        self.set_clock(run, 60)
+        back = self.begin().json()
+        self.assertEqual(back["summary"]["solved"], 9)
+        self.assertEqual(self.begin().status_code, 403)
+
+    def test_nobody_else_can_take_over_a_run(self):
+        self.begin()
+        for ticket in ("", "t2"):
+            self.assertEqual(self.begin(ticket=ticket).status_code, 403)
+        self.assertEqual(self.begin("Binh", ticket="t1").json()["state"]["index"], 1)
+
+    def test_a_restart_gives_no_second_first_try(self):
+        run = self.run_of(self.begin())
+        self.draw(run)
+        game.RUNS.clear()
+        self.assertEqual(self.begin().status_code, 403)
+        self.assertEqual(self.board()[0]["points"], run.score)
+
+    def test_guests_each_play_their_own_run(self):
+        a, b = self.begin("", ticket="t1").json(), self.begin("", ticket="t2").json()
+        self.assertNotEqual(a["state"]["id"], b["state"]["id"])
+        self.assertEqual(self.begin("", ticket="t1").json()["state"]["id"], a["state"]["id"])
+        self.assertEqual(self.board(), [])
+
+    def test_an_account_goes_on_from_any_browser(self):
+        token = auth.signup(auth.Credentials(name="Lan", password="secret1"))["token"]
+        go = lambda t: web.post("/api/run", json={"mode": "daily", "ticket": t}, headers={"Authorization": "Bearer " + token}).json()["state"]["id"]
+        self.assertEqual(go("t1"), go("t2"))
+
+    def test_a_run_from_yesterday_still_counts_for_that_day(self):
+        run = self.run_of(self.begin())
+        run.day, run.created = "2020-01-01", 0
+        self.draw(run)
+        self.assertEqual(self.begin().json()["state"]["index"], 1)
+        self.assertIsNotNone(run.summary)
+        self.assertNotIn(run.id, game.RUNS)
+
+
+class Passwords(GameTest):
+    def setUp(self):
+        super().setUp()
+        for name in ("Lan", "Minh"):
+            auth.signup(auth.Credentials(name=name, password="secret1"))
+        nap = mock.patch.object(auth.time, "sleep")
+        nap.start()
+        self.addCleanup(nap.stop)
+
+    def login(self, password, name="Lan"):
+        return post("/auth/login", name=name, password=password).status_code
+
+    def test_a_device_waits_after_five_wrong_passwords(self):
+        self.assertEqual([self.login("wrong") for _ in range(7)], [401] * 5 + [429] * 2)
+        self.assertEqual(self.login("secret1"), 429)
+        self.assertEqual(self.login("secret1", "Minh"), 200)  # another name still works
+        for times in auth.TRIES.values():
+            times[:] = [t - auth.WAIT for t in times]
+        self.assertEqual(self.login("secret1"), 200)
+
+    def test_many_at_once_do_not_slip_through(self):
+        with ThreadPoolExecutor(20) as pool:
+            codes = list(pool.map(lambda _: self.login("wrong"), range(40)))
+        self.assertEqual(codes.count(401), 5)
+
+    def test_the_right_password_clears_the_count(self):
+        for _ in range(4):
+            self.login("wrong")
+        self.assertEqual(self.login("secret1"), 200)
+        self.assertEqual([self.login("wrong") for _ in range(5)], [401] * 5)
+
+    def test_trying_many_names_is_stopped_too(self):
+        codes = [self.login("wrong", f"name {i}") for i in range(auth.DEVICE_TRIES + 1)]
+        self.assertEqual((codes[-2], codes[-1]), (401, 429))
+
+
+class SavedDrawings(GameTest):
+    def files(self):
+        return sorted(p.name for p in game.PLAYS.glob("*.png")) if game.PLAYS.exists() else []
+
+    def log(self):
+        path = game.DATA / "plays.jsonl"
+        return path.read_text().splitlines() if path.exists() else []
+
+    def test_a_drawing_is_saved_unless_the_player_says_no(self):
+        self.draw(self.start("Mai", keep=False))
+        self.assertEqual((self.files(), self.log()), ([], []))
+        self.draw(self.start("Mai"))
+        self.assertEqual((len(self.files()), len(self.log())), (1, 1))
+
+    def test_the_server_can_save_nothing(self):
+        game.KEEP_DAYS = 0
+        self.draw(self.start("Mai"))
+        self.assertEqual((self.files(), self.log()), ([], []))
+        self.assertEqual(game.KEEP_DAYS, 0)
+
+    def test_old_drawings_are_deleted_and_new_ones_stay(self):
+        day = lambda ago: (datetime.now() - timedelta(days=ago)).strftime("%Y%m%d")
+        game.PLAYS.mkdir()
+        names = [f"{day(31)}-101010-000_cat.png", f"{day(29)}-101010-000_dog.png", "my own notes.png"]
+        for n in names:
+            (game.PLAYS / n).write_bytes(b"x")
+        old, new = (json.dumps({"time": f"{day(d)}-101010-000", "player": "Mai"}) for d in (31, 29))
+        (game.DATA / "plays.jsonl").write_text(old + "\n" + new + "\nnot json\n")
+        game.forget_old()
+        self.assertEqual(self.files(), sorted(names[1:]))
+        self.assertEqual(self.log(), [new, "not json"])
 
 
 if __name__ == "__main__":

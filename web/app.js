@@ -1,6 +1,7 @@
 /* DoodleMind web page. The rules and the score live on the server (game.py);
    this file draws the screens, the canvas and the robot. */
 import { ICONS } from "./icons.js";
+import { robot as drawRobot, avatar, AVATARS } from "./robots.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -32,11 +33,33 @@ const store = {
   get account() { return localStorage.getItem("dm.account") || ""; },
   signIn(r) { localStorage.setItem("dm.token", r.token); localStorage.setItem("dm.account", r.name); },
   signOut() { localStorage.removeItem("dm.token"); localStorage.removeItem("dm.account"); },
+  /* May the server save this player's drawings? */
+  get keep() { return localStorage.getItem("dm.keep") !== "0"; },
+  set keep(v) { localStorage.setItem("dm.keep", v ? "1" : "0"); },
+  /* The doodle that stands for this player in a class room; a random one until they choose. */
+  get avatar() {
+    let a = localStorage.getItem("dm.avatar");
+    if (!AVATARS.some((x) => x.id === a)) localStorage.setItem("dm.avatar", a = AVATARS[Math.floor(Math.random() * AVATARS.length)].id);
+    return a;
+  },
+  set avatar(v) { localStorage.setItem("dm.avatar", v); },
   get muted() { return localStorage.getItem("dm.muted") === "1"; },
   set muted(v) { localStorage.setItem("dm.muted", v ? "1" : "0"); },
 };
 /* Who is playing: the signed-in account, else the typed name. */
 const who = () => store.account || store.player || "Anonymous";
+/* The daily words can be left and picked up again: this browser keeps one secret ticket per name and day. */
+function dailyTicket() {
+  const day = new Date().toDateString(), name = who().toLowerCase();
+  let t;
+  try { t = JSON.parse(localStorage.getItem("dm.daily")); } catch { /* start a new list */ }
+  if (t?.day !== day) t = { day, names: {} };
+  t.names[name] ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  localStorage.setItem("dm.daily", JSON.stringify(t));
+  return t.names[name];
+}
+/* Without --lan the server answers only its own computer, so no link or code can reach a phone. */
+const onlyHere = () => /^(localhost|127\.|\[::1\])/.test(new URL(META.lan_url || location.origin).hostname);
 let META = { board: { rows: [] }, words: [], pool: 13800, lives: 3 };
 let ME = null; // { points, rank } of the current player on the leaderboard
 let RUN = null; // the last run: { id, player, gallery, summary }
@@ -82,110 +105,21 @@ const sfx = {
 };
 
 /* ------------------------------------------------------------------- robot */
-/* Drawn like the DoodleMind logo: thick ink outline, a solid coloured head with a cream
-   screen for a face, solid oval eyes. Eight faces (FACE) and three arm poses (ARM) are
-   shared; each mode has its own skin (SKINS). bulb: colour of the antenna ball and the
-   chest light for that face; null keeps the skin's colour. */
-const SCREEN = "#fdf8ee";
-const eye = (cx, cy, rx = 5.5, ry = 8) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="var(--ink)" stroke="none"/>`;
-const shine = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#fff" stroke="none"/>`;
-const FACE = {
-  cho: { bulb: null, arm: "chin", face: `${eye(70, 64)}${eye(104, 64)}<path d="M80 83c4 5 10 5 14 0" stroke-width="3.5"/>` },
-  "boi-roi": { bulb: null, arm: "chin", face: `${eye(70, 63)}${eye(104, 66, 4.5, 5.5)}<path d="M60 47l16 4" stroke-width="3.5"/><path d="M96 52c6-5 13-5 18 0" stroke-width="3.5"/><path d="M74 87l5-3 5 3 5-3 5 3 5-3" stroke-width="3"/><path d="M152 34c-5 8-6 12-2 15 4 2 8-2 6-7z" fill="var(--ai-bg)" stroke="var(--ai)" stroke-width="2.5"/><text x="10" y="36" font-family="Mali" font-weight="700" font-size="28" fill="var(--ink)" stroke="none">?</text>` },
-  nghi: { bulb: null, arm: "chin", face: `${eye(74, 60)}${eye(108, 60)}<path d="M60 47c6-3 12-3 18-1" stroke-width="3.5"/><path d="M96 43c7-5 15-4 20 0" stroke-width="3.5"/><path d="M78 85c4-3 8-3 12 0s8 3 12 0" stroke-width="3.5"/>` },
-  "sap-ra": { bulb: "var(--hl)", arm: "chin", face: `${eye(70, 63, 6.5, 9.5)}${eye(104, 63, 6.5, 9.5)}${shine(72, 58)}${shine(106, 58)}<path d="M58 45c6-4 14-4 20 0M96 45c6-4 14-4 20 0" stroke-width="3.5"/><ellipse cx="87" cy="87" rx="4.5" ry="5.5" fill="var(--ink)" stroke="none"/><path d="M152 22l6-8M158 34l9-3M146 16l1-9" stroke="var(--primary)"/>` },
-  vui: { bulb: "var(--ok)", arm: "up", face: `<path d="M62 67c3-8 13-8 16 0"/><path d="M96 67c3-8 13-8 16 0"/><path d="M74 78c6 13 20 13 26 0z" fill="#fff" stroke-width="3.5"/><circle cx="58" cy="80" r="5" fill="#ffc9c9" stroke="none"/><circle cx="116" cy="80" r="5" fill="#ffc9c9" stroke="none"/>` },
-  buon: { bulb: "#c9c2b6", arm: "down", face: `${eye(70, 68, 5, 7)}${eye(104, 68, 5, 7)}<path d="M60 53l16-5M98 48l16 5" stroke-width="3.5"/><path d="M78 91c5-6 13-6 18 0" stroke-width="3.5"/><path d="M60 80c-3 5-3 8 0 9 3-1 3-4 0-9z" fill="var(--ai-bg)" stroke="var(--ai)" stroke-width="2"/>` },
-  ngu: { bulb: "#c9c2b6", arm: "down", face: `<path d="M62 64c5 4 11 4 16 0M96 64c5 4 11 4 16 0"/><circle cx="87" cy="84" r="3" stroke-width="3"/><text x="146" y="36" font-family="Mali" font-size="18" fill="var(--muted)" stroke="none">z</text><text x="156" y="22" font-family="Mali" font-size="13" fill="var(--muted)" stroke="none">z</text>` },
-  loi: { bulb: "var(--bad)", arm: "down", face: `<path d="M64 58l12 12M76 58l-12 12M98 58l12 12M110 58l-12 12"/><path d="M74 88c4-4 8 4 12 0s8 4 12 0" stroke-width="3.5"/>` },
-};
-const ARM = {
-  chin: `<path d="M122 136l22 18-30-38"/><circle cx="110" cy="112" r="8" fill="${SCREEN}"/>`,
-  up: `<path d="M122 134l30-20 6-32"/><circle cx="159" cy="76" r="8" fill="${SCREEN}"/>`,
-  down: `<path d="M122 136l20 22-6 20"/><circle cx="135" cy="181" r="6" fill="${SCREEN}"/>`,
-};
-/* Shared parts: a rounded-square head with ear muffs like the logo, and the body. */
-const SQUARE_HEAD = `<path d="M44 30c20-5 66-6 88-1 9 3 12 10 12 20 1 18 1 36-1 50-1 9-6 14-15 15-22 3-60 3-80 0-10-1-14-7-15-15-2-15-2-34 0-50 1-11 4-17 11-19z"/>`;
-const SQUARE_SCREEN = `<path d="M54 41c19-3 49-4 66-1 7 1 9 5 10 11 1 13 1 26-1 37-1 6-4 9-10 10-19 2-48 2-65 0-6-1-9-4-10-10-1-12-1-25 0-37 1-6 3-9 10-10z" fill="${SCREEN}"/>`;
-const MUFFS = (x1 = 31, x2 = 143) => `<path d="M${x1} 56c-8 1-12 9-12 18s4 17 12 18z"/><path d="M${x1 - 5} 62v24" stroke-width="2.5"/><path d="M${x2} 56c8 1 12 9 12 18s-4 17-12 18z"/><path d="M${x2 + 5} 62v24" stroke-width="2.5"/>`;
-const BODY = `<path d="M54 120c20-4 46-4 66 0 5 1 7 4 7 9 1 16 1 34-1 48-1 6-4 9-9 10-18 3-44 3-60 0-6-1-8-4-9-10-2-14-2-32 0-48 0-5 2-8 6-9z"/>`;
-const BELLY = `<path d="M68 132c12-2 26-2 38 0 2 9 2 34 0 44-12 2-26 2-38 0-2-10-2-35 0-44z" fill="${SCREEN}"/>`;
-const SKINS = {
-  // Challenge: the logo robot, orange, holding a stopwatch
-  tictac: {
-    tint: "#f2711f",
-    hand: `<path d="M39 181l-14-8"/><circle cx="18" cy="167" r="10" fill="${SCREEN}"/><path d="M18 161v6l4 3M18 154v-3" stroke-width="3"/>`,
-    top: (b) => `<path d="M87 29V17"/><circle cx="87" cy="11" r="7" fill="${b}"/>`,
-    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
-    chest: `<path d="M77 166h20" stroke-width="3.5"/>`,
-  },
-  // Free drawing: round head, blue, two springy feelers, holding a crayon
-  bong: {
-    tint: "#4d8cf5",
-    hand: `<path d="M39 181l-12-18" stroke-width="8" stroke="#ffd43b"/><path d="M27 163l-3-5" stroke-width="8"/>`,
-    top: (b) => `<path d="M68 30c-4-8-2-13-8-19"/><circle cx="58" cy="9" r="6" fill="${b}"/><path d="M106 30c4-8 2-13 8-19"/><circle cx="116" cy="9" r="6" fill="${b}"/>`,
-    head: `<path d="M87 26c34 0 56 16 56 44s-20 44-56 44-56-14-56-44 22-44 56-44z"/>${MUFFS(32, 142)}`,
-    screen: `<path d="M87 39c25 0 41 12 41 31s-15 31-41 31-41-11-41-31 16-31 41-31z" fill="${SCREEN}"/>`,
-    chest: `<path d="M74 168c5-6 8 4 13-2s8 4 13-2" stroke-width="3"/>`,
-  },
-  // AI draws: painter with a red beret, green, holding a paintbrush
-  co: {
-    tint: "#3fb45f",
-    hand: `<path d="M39 181 22 150"/><path d="M22 150c-6-4-8-12-4-16 6 2 10 8 8 14z" fill="#ff8787"/>`,
-    top: (b) => `<path d="M42 36c-2-14 32-28 68-21 20 4 32 11 30 20-30-7-66-7-98 1z" fill="#ff8787"/><path d="M90 16c0-6 4-8 7-6"/><circle cx="99" cy="9" r="5" fill="${b}"/>`,
-    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
-    chest: `<circle cx="78" cy="166" r="3.5" fill="#ff8787" stroke="none"/><circle cx="96" cy="164" r="3.5" fill="var(--ai)" stroke="none"/><circle cx="88" cy="172" r="3.5" fill="#ffd43b" stroke="none"/>`,
-  },
-  // AI thinks: old TV head with V antennas, purple, holding a magnifier
-  lup: {
-    tint: "#9b7bf0",
-    hand: `<path d="M39 181 29 166"/><circle cx="22" cy="156" r="12" fill="#fff" fill-opacity=".7"/><path d="M16 151c2-3 5-4 8-3" stroke-width="2.5"/>`,
-    top: (b) => `<path d="M76 30 60 12M98 30l16-18"/><circle cx="58" cy="9" r="5.5" fill="${b}"/><circle cx="116" cy="9" r="5.5" fill="${b}"/>`,
-    head: `<rect x="30" y="28" width="114" height="88" rx="16"/>`,
-    screen: `<rect x="45" y="39" width="84" height="64" rx="16" fill="${SCREEN}"/>`,
-    chest: `<circle cx="79" cy="167" r="3.5"/><circle cx="95" cy="167" r="3.5"/>`,
-  },
-  // Daily: yellow, a little sun on its antenna, holding a calendar page
-  sun: {
-    tint: "#f5b820",
-    hand: `<path d="M39 181l-12-10"/><rect x="8" y="150" width="22" height="22" rx="3" fill="${SCREEN}"/><path d="M8 157h22M14 147v6M24 147v6" stroke-width="2.5"/>`,
-    top: (b) => `<path d="M87 29V19"/><circle cx="87" cy="12" r="7" fill="${b}"/><path d="M87 0v-2M75 6l-3-2M99 6l3-2M73 14h-4M101 14h4" stroke-width="3"/>`,
-    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
-    chest: `<path d="M78 166h18M78 172h12" stroke-width="3"/>`,
-  },
-  // Levels: red, a flag on its antenna, holding a star
-  flag: {
-    tint: "#e5484d",
-    hand: `<path d="M39 181l-10-14"/><path d="M22 146l3.5 7 7.7 1-5.6 5.3 1.4 7.6L22 163.3l-7 3.6 1.4-7.6-5.6-5.3 7.7-1z" fill="#ffd43b" stroke-width="2.5"/>`,
-    top: (b) => `<path d="M87 29V4"/><path d="M87 5c8-3 14 3 22 0v12c-8 3-14-3-22 0z" fill="${b}"/>`,
-    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
-    chest: `<path d="M77 170l5-5 5 5 5-5 5 5" stroke-width="3"/>`,
-  },
-  // Class room: teal, two short antennas, holding a megaphone
-  horn: {
-    tint: "#12a594",
-    hand: `<path d="M39 181l-8-12"/><path d="M30 168l-6-22 18 6z" fill="#ffd43b" stroke-width="3"/><path d="M14 146l-6-4M12 156h-7" stroke-width="2.5"/>`,
-    top: (b) => `<path d="M72 30l-6-16M102 30l6-16"/><circle cx="65" cy="10" r="6" fill="${b}"/><circle cx="109" cy="10" r="6" fill="${b}"/>`,
-    head: `${SQUARE_HEAD}${MUFFS()}`, screen: SQUARE_SCREEN,
-    chest: `<circle cx="80" cy="168" r="3" fill="var(--ink)" stroke="none"/><circle cx="87" cy="168" r="3" fill="var(--ink)" stroke="none"/><circle cx="94" cy="168" r="3" fill="var(--ink)" stroke="none"/>`,
-  },
-};
+/* robots.js draws them; each mode has its own robot (SKIN) and every moment a face. */
 let SKIN = "tictac";
-const robot = (k, skin = SKIN) => {
-  const f = FACE[k] || FACE.cho, r = SKINS[skin] || SKINS.tictac, b = f.bulb || r.tint;
-  return `<svg class="thinker" data-face="${k}" data-skin="${skin}" viewBox="0 0 170 196" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <g class="body"><path d="M78 112v10M96 112v10"/><g fill="${r.tint}">${BODY}</g>${BELLY}
-  <circle cx="87" cy="146" r="8" fill="${b}"/>${r.chest}
-  <path d="M52 136l-20 22 6 20"/>${r.hand}<circle cx="39" cy="181" r="6" fill="${SCREEN}"/>
-  <g class="head">${r.top(b)}<g fill="${r.tint}">${r.head}</g>${r.screen}${f.face}</g>${ARM[f.arm]}</g></svg>`;
-};
+const robot = (face, skin = SKIN) => drawRobot(face, skin);
 const DOTS = `<svg class="think-dots" viewBox="0 0 120 58" aria-hidden="true"><circle cx="34" cy="10" r="8"/><circle cx="50" cy="32" r="6"/><circle cx="62" cy="50" r="4"/></svg>`;
 const aiCol = (face, html, note = "", extra = "") =>
   `<div class="ai-col ${extra}"><div class="think" role="status" aria-live="polite" data-think>${html}</div>${DOTS}<div class="bot" data-bot>${robot(face)}</div>${note ? `<p class="ai-note">${note}</p>` : ""}</div>`;
 
 function setAI(root, face, html, err = false) {
-  const t = $("[data-think]", root), bot = $("[data-bot]", root);
+  const t = $("[data-think]", root);
   if (!t) return;
+  clearTimeout(t.back); t.back = null; t.style.minHeight = ""; // this is news: nothing said before comes back
+  speak(root, face, html, err);
+}
+function speak(root, face, html, err = false) {
+  const t = $("[data-think]", root), bot = $("[data-bot]", root);
   if (t.innerHTML !== html || t.classList.contains("err") !== err) {
     t.innerHTML = html;
     t.className = "think" + (err ? " err" : "");
@@ -194,6 +128,95 @@ function setAI(root, face, html, err = false) {
   }
   if (bot && $("svg", bot)?.dataset.face !== face) bot.innerHTML = robot(face);
 }
+/* A passing remark: what the robot said before comes back after a moment. The bubble keeps
+   its height meanwhile, so nothing under the pointer moves. */
+function remark(root, html, act = "nod", face = "cho", ms = 2600) {
+  const t = $("[data-think]", root), bot = $("[data-bot]", root);
+  if (!t || t.classList.contains("err")) return;
+  if (!t.back) t.before = [$("svg", bot).dataset.face, t.innerHTML];
+  clearTimeout(t.back);
+  t.style.minHeight = `${t.offsetHeight}px`;
+  if (t.innerHTML !== `<span>${html}</span>`) { speak(root, face, `<span>${html}</span>`); move(bot, act); }
+  t.back = setTimeout(() => { t.back = null; if (t.isConnected) speak(root, ...t.before); }, ms);
+}
+/* One short movement: nod, shake, jump, wave, or use, which is different for every robot. */
+function move(bot, act) {
+  if (!bot || !act) return;
+  delete bot.dataset.do; void bot.offsetWidth;
+  bot.dataset.do = act;
+  clearTimeout(bot.done);
+  bot.done = setTimeout(() => delete bot.dataset.do, 1500);
+}
+/* The robot looks at the pointer, the finger, the pen or the field being typed in. */
+let lastLook = 0;
+function lookAt(x, y) {
+  if (reduced) return;
+  lastLook = performance.now();
+  for (const bot of $$("[data-bot]")) {
+    const r = bot.getBoundingClientRect();
+    if (!r.width) continue;
+    const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height * 0.38), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 160);
+    bot.style.setProperty("--gx", `${(dx / d) * k * 5}px`);
+    bot.style.setProperty("--gy", `${(dy / d) * k * 4}px`);
+    bot.style.setProperty("--turn", `${(dx / d) * k * 3}deg`);
+  }
+}
+let looking = 0;
+const follow = (e) => { cancelAnimationFrame(looking); looking = requestAnimationFrame(() => lookAt(e.clientX, e.clientY)); };
+addEventListener("pointermove", follow, { passive: true });
+addEventListener("pointerdown", follow, { passive: true });
+const lookAtField = (e) => {
+  if (!e.target.matches?.("input:not([type=checkbox]), select")) return;
+  const r = e.target.getBoundingClientRect(), text = e.target.value?.length || 0;
+  lookAt(Math.min(r.right, r.left + 16 + text * 10), r.top + r.height / 2);
+};
+addEventListener("focusin", lookAtField);
+addEventListener("input", lookAtField);
+/* Left alone, the robot now and then looks around or plays with what it holds. */
+setInterval(() => {
+  if (reduced || document.hidden || performance.now() - lastLook < 6000) return;
+  const bot = $$("[data-bot]")[0], r = bot?.getBoundingClientRect();
+  if (!r?.width) return;
+  const t = lastLook;
+  lookAt(r.left + r.width / 2 + (Math.random() - 0.5) * 500, r.top + (Math.random() - 0.3) * 300);
+  lastLook = t;
+  if (Math.random() < 0.5) move(bot, "use");
+}, 4200);
+
+/* What the robot has to say about the choices on a page. rules: [selector, when, answer];
+   when: "point" (mouse over it, or a tap), "pick" (a box or list changed) or "type";
+   answer(element) gives [words, movement, face] or nothing. quiet(): true while the robot is busy. */
+let talk = null; // the conversation of the page on screen; route() ends it
+function chatty(root, rules, quiet = () => false) {
+  talk = new AbortController();
+  talk.quiet = quiet;
+  const on = (type, when, ms) => root.addEventListener(type, (e) => {
+    if (quiet()) return;
+    for (const [sel, w, answer] of rules) {
+      const el = w === when && e.target.closest?.(sel);
+      if (!el || (type === "pointerover" && (e.pointerType !== "mouse" || el.contains(e.relatedTarget)))) continue;
+      const a = answer(el);
+      if (a) remark(root, a[0], a[1], a[2], ms);
+      return;
+    }
+  }, { signal: talk.signal });
+  on("pointerover", "point", 2200);
+  on("click", "point", 2600);
+  on("change", "pick", 3000);
+  on("input", "type", 3000);
+}
+const MODE_TALK = {
+  "#/": ["That's me! 3 hearts, 20 seconds a word.", "use"], "#/daily": ["Ten words, the same for everyone today.", "nod"],
+  "#/levels": ["50 levels. How far will you get?", "nod"], "#/room": ["Play with your whole class!", "jump", "vui"],
+  "#/free": ["No clock there. Draw what you like.", "nod"], "#/ai-draws": ["My turn to draw!", "jump", "vui"], "#/ai-thinks": ["Want to look inside my head?", "nod", "sap-ra"],
+};
+/* The same small talk on every menu page: modes, the name, saving drawings. */
+const SMALL_TALK = [
+  [".tabs a, .nav a", "point", (a) => a.getAttribute("aria-current") ? null : MODE_TALK[a.getAttribute("href")]],
+  ["a[href='#/badges']", "point", () => ["Come and see your badges.", "nod"]],
+  ["[data-name], #pn", "type", (i) => i.value.trim() ? [`Hi <b>${esc(i.value.trim())}</b>!`, "wave", "chao"] : ["What should I call you?", "nod"]],
+  ["[data-keep]", "pick", (b) => b.checked ? ["Thanks! Your drawings help to test me.", "jump", "vui"] : ["OK, I won't save your drawings.", "nod"]],
+];
 
 const nm = (g) => esc(g.en);
 const Nm = (g) => esc(g.en.charAt(0).toUpperCase() + g.en.slice(1));
@@ -378,7 +401,7 @@ function home(root) {
     <section class="page left">
       <div class="row"><a class="logo" href="#/"><img class="logo-mark" src="mark.png" alt="" width="44" height="44"><span>Doodle<span class="mind">Mind</span></span></a><span class="spacer"></span>${muteBtn()}</div>
       <h1 class="home-h1">You draw, <span class="scribble-under">AI guesses!</span></h1>
-      ${aiCol("vui", `<span>Hi! Draw anything and I'll take a guess.</span><small>I know 345 things, from a cat to the Eiffel Tower.</small>`, "", "compact hello")}
+      ${aiCol("chao", `<span>Hi! Draw anything and I'll take a guess.</span><small>I know 345 things, from a cat to the Eiffel Tower.</small>`, "", "compact hello")}
       ${store.account
         ? `<p class="acct-line">${icon("user-round")}<span>You are playing as <b>${esc(store.account)}</b>.</span> <a href="#/account">Change</a></p>`
         : `<form class="field" data-form><label for="pn">Your name or team</label>
@@ -386,6 +409,7 @@ function home(root) {
       <div class="row"><button class="btn primary big" data-go>${icon("play")}Play now</button><span class="muted" data-kbd>or press <kbd>Space</kbd></span></div>
       <div class="home-meta"><p class="best-line" data-best></p><p class="best-line"><a href="#/badges" data-badges>${icon("award")}<span>Badges</span></a></p></div>
       ${store.account ? "" : `<p class="acct-line muted">Want to keep your name and best score? <a href="#/account?signup">Create an account</a> or <a href="#/account">sign in</a>. Optional.</p>`}
+      ${keepBox()}
     </section>
     <section class="page">
       <h2 class="home-h2">How to play</h2>
@@ -409,6 +433,7 @@ function home(root) {
       : `<span class="muted">No best score yet. Play your first run!</span>`;
     if (b) $("[data-board]", root).innerHTML = boardHtml(b);
   };
+  chatty(root, [["[data-go]", "point", () => ["Ready? Show me what you can draw!", "use", "sap-ra"]], ...SMALL_TALK]);
   loadMe().then(showBest);
   api("/badges?me=" + encodeURIComponent(who())).then((d) => {
     const a = $("[data-badges] span", root);
@@ -434,21 +459,23 @@ function account(root) {
   root.innerHTML = `${topbar("")}<main class="wrap auth-wrap"><section class="sheet auth" data-auth></section></main>`;
   const box = $("[data-auth]", root);
   if (signedIn) {
-    box.innerHTML = `${aiCol("vui", `<span>Hi <b>${esc(signedIn)}</b>!</span><small>${ME?.points != null ? `Your best: ${num(ME.points)} points.` : "You have no best score yet."}</small>`, "", "compact")}
+    box.innerHTML = `${aiCol("chao", `<span>Hi <b>${esc(signedIn)}</b>!</span><small>${ME?.points != null ? `Your best: ${num(ME.points)} points.` : "You have no best score yet."}</small>`, "", "compact")}
       <p>The name <b>${esc(signedIn)}</b> is yours: nobody else can play under it, and your best score stays with you.</p>
       <div class="row"><a class="btn primary" href="#/play">${icon("play")}Play now</a><button class="btn" data-out>${icon("log-out")}Sign out</button></div>`;
     $("[data-out]", root).onclick = async () => { store.signOut(); ME = null; await loadMe(); toast("Signed out."); location.hash = "#/"; };
     return;
   }
+  const eyesShut = ["I'm not looking!", "nod", "ngu"];
+  chatty(root, [["[name=password]", "type", () => eyesShut], ["[name=name]", "type", (i) => i.value.trim() ? [`<b>${esc(i.value.trim())}</b>? Nice name.`, "nod"] : null], ...SMALL_TALK]);
   const draw = () => {
     const up = mode === "up";
     box.innerHTML = `<div class="seg" role="tablist" aria-label="Sign in or create an account">
         <button role="tab" aria-selected="${!up}" data-mode="in">${icon("log-in")}Sign in</button>
         <button role="tab" aria-selected="${up}" data-mode="up">${icon("user-round")}Create account</button></div>
-      ${aiCol(up ? "vui" : "cho", up ? `<span>Create an account to keep your name.</span><small>Your best score stays yours, and nobody can play under your name.</small>` : `<span>Welcome back!</span>`, "", "compact")}
+      ${aiCol(up ? "cho" : "chao", up ? `<span>Create an account to keep your name.</span><small>Your best score stays yours, and nobody can play under your name.</small>` : `<span>Welcome back!</span>`, "", "compact")}
       <form class="auth-form" data-f novalidate>
         <div class="field"><label for="an">Player name</label><input id="an" class="input" name="name" maxlength="24" autocomplete="username" required value="${esc(store.player)}" placeholder="For example: Team 1"></div>
-        <div class="field"><label for="ap">Password</label><input id="ap" class="input" name="password" type="password" autocomplete="${up ? "new-password" : "current-password"}" required ${up ? 'minlength="6"' : ""}>${up ? `<small class="muted">At least 6 characters.</small>` : ""}</div>
+        <div class="field"><label for="ap">Password</label><input id="ap" class="input" name="password" type="password" autocomplete="${up ? "new-password" : "current-password"}" required ${up ? 'minlength="6"' : ""}>${up ? `<small class="muted">At least 6 characters. Make up a new one: the game sends it over the Wi-Fi without encryption.</small>` : ""}</div>
         <p class="form-err" data-err role="alert" hidden></p>
         <button class="btn primary" type="submit">${up ? `${icon("user-round")}Create account` : `${icon("log-in")}Sign in`}</button>
       </form>
@@ -562,6 +589,7 @@ function play(root) {
     t.classList.toggle("low", sec <= 5);
     t.setAttribute("aria-label", `${sec} seconds left`);
     if (sec !== lastSec && sec <= 5 && sec > 0) sfx.tick();
+    if (sec !== lastSec && sec === 5) move($("[data-bot]", root), "use"); // hurry!
     lastSec = sec;
     if (left <= 0 && !timeoutSent) { timeoutSent = true; timeUp(); }
   }, 100);
@@ -655,6 +683,7 @@ function play(root) {
   let best = null, beat = false, quitSent = false;
   /* Leaving mid-run still counts: the server ends the run and keeps the score. */
   const quit = () => {
+    if (mode === "daily") return; // today's words wait until midnight
     if (quitSent || !st || phase === "over") return;
     quitSent = true;
     const score = st.score;
@@ -664,6 +693,7 @@ function play(root) {
       .catch(() => {});
   };
   addEventListener("pagehide", quit);
+  let onKey = null; // starts the game from the how-to card
 
   /* 3, 2, 1 before the first word; the first time, a short how-to first. */
   function countdown() {
@@ -688,7 +718,7 @@ function play(root) {
         <li>${hearts ? "The faster I guess, the more points. Stuck? Press <b>Skip</b> (costs 1 heart)." : mode === "daily" ? "Everyone gets the same 10 words today. Only your first try counts." : `Get 3 of the 5 words to pass level ${stage}.`}</li></ol>
         <button class="btn primary big" data-ready>${icon("play")}Ready!</button></div>`;
       const ready = () => { localStorage.setItem(seen, "1"); removeEventListener("keydown", onKey); setAI(root, "cho", ready0); count(3); };
-      const onKey = (e) => { if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); ready(); } };
+      onKey = (e) => { if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); ready(); } };
       addEventListener("keydown", onKey);
       $("[data-ready]", layer).onclick = ready;
       $("[data-ready]", layer).focus();
@@ -697,9 +727,12 @@ function play(root) {
 
   async function begin() {
     try {
-      const r = await api("/run", { player, mode, stage });
+      const r = await api("/run", { player, mode, stage, keep: store.keep, ticket: mode === "daily" ? dailyTicket() : "" });
       if (!alive) return;
       best = r.best;
+      for (const h of r.history || []) gallery.push(h);
+      if (r.summary) { st = r.state; phase = "over"; RUN = { id: st.id, player, gallery, summary: r.summary, mode, stage }; location.hash = "#/result"; return; }
+      if (gallery.length) toast(`Welcome back! On with word ${r.state.index} of ${r.state.total}.`);
       sfx.start(); startWord(r.state);
     } catch (e) {
       if (e.status === 403) {
@@ -715,7 +748,11 @@ function play(root) {
     }
   }
   countdown().then(begin);
-  return () => { quit(); alive = false; clearInterval(tick); removeEventListener("keydown", key); removeEventListener("pagehide", quit); };
+  return () => {
+    quit(); alive = false; clearInterval(tick);
+    removeEventListener("keydown", key); removeEventListener("keydown", onKey); removeEventListener("pagehide", quit);
+    if (mode === "daily" && st && phase !== "over") toast("You can finish today's words until midnight.");
+  };
 }
 
 /* ------------------------------------------------------------------ result */
@@ -829,6 +866,12 @@ function free(root) {
   const pad = new Pad(padEl, { onStroke: () => { asking++; run(); }, onLive: () => run.live() });
   bindTools(root, pad);
   const ex = $("[data-ex]", root), labels = $("#labels", root);
+  chatty(root, [
+    ["[data-cap]", "point", () => ["Draw first, then I'll tell you what I see.", "nod"]],
+    ["[data-heat]", "point", () => ["Draw first, then I'll show you where I look.", "nod"]],
+    ["[data-tool=eraser]", "point", () => ["Nobody will see that mistake.", "nod"]],
+    ["[data-ask] input", "type", () => ["A question for me? I'm listening.", "nod", "sap-ra"]],
+    ...SMALL_TALK], () => pad.hasInk() || busy);
   const show = (g) => g.filter((x, i) => i === 0 || x.p >= 0.01);
   const run = latest(async () => {
     if (!pad.hasInk()) { $("[data-bars]", root).innerHTML = barsHtml([]); setAI(root, "cho", "<span>Draw something for me!</span>"); return; }
@@ -923,6 +966,8 @@ function aiDraw(root) {
       api("/draw/caption", { text: t, rank: r }).then((c) => { if (alive && my === anim) $("[data-cap]", root).innerHTML = `<b>The AI says:</b> “${esc(c.caption)}”`; }).catch(() => $("[data-cap]", root)?.remove());
     } catch (e) { if (alive) setAI(root, "loi", `<span>${esc(e.message)}</span>`, true); }
   }
+  const thing = (t) => [`<b>${esc(t)}</b>? I can draw that.`, "use", "sap-ra"];
+  chatty(root, [["[data-idea]", "point", (b) => thing(b.dataset.idea)], ["#what", "type", (i) => i.value.trim() ? thing(i.value.trim().slice(0, 24)) : ["What should I draw?", "nod"]], ...SMALL_TALK], () => !!text);
   $("[data-form]", root).onsubmit = (e) => { e.preventDefault(); const t = $("#what", root).value.trim(); if (t) draw(t, 0); else $("#what", root).focus(); };
   for (const b of $$("[data-idea]", root)) b.onclick = () => { $("#what", root).value = b.dataset.idea; draw(b.dataset.idea, 0); };
   $("[data-again]", root).onclick = () => text && draw(text, rank + 1);
@@ -981,11 +1026,21 @@ function replayScreen(root) {
       }
     } catch (e) { if (alive) setAI(root, "loi", `<span>${esc(e.message)}</span>`, true); }
   }
+  chatty(root, [["#pick", "type", (i) => i.value.trim() ? [`<b>${esc(i.value.trim().slice(0, 24))}</b>? Let's see if I can guess it.`, "use"] : ["Empty? Then I'll pick one.", "nod"]],
+    ["[data-form] button", "point", () => ["Watch how often I change my mind.", "use", "nghi"]], ...SMALL_TALK], () => anim > 0);
   $("[data-form]", root).onsubmit = (e) => { e.preventDefault(); go($("#pick", root).value.trim()); };
   return () => { alive = false; };
 }
 
 /* ------------------------------------------------------- shared bits for modes */
+const keepBox = () => META.keep_days
+  ? `<label class="check keep"><input type="checkbox" data-keep ${store.keep ? "checked" : ""}><span>Save my drawings with my name for ${META.keep_days} days <span class="muted">(on the game's computer, to test the AI)</span></span></label>` : "";
+/* A failed page: say what happened and offer another try. */
+function oops(el, message, again) {
+  el.innerHTML = aiCol("loi", `<span>${esc(message)}</span><div><button class="btn" data-retry>Try again</button></div>`, "", "compact");
+  $("[data-think]", el).classList.add("err");
+  $("[data-retry]", el).onclick = again;
+}
 const nameField = (id = "nm") => store.account
   ? `<p class="acct-line">${icon("user-round")}<span>Playing as <b>${esc(store.account)}</b>.</span></p>`
   : `<div class="field"><label for="${id}">Your name or team</label><input id="${id}" class="input" data-name maxlength="24" autocomplete="nickname" placeholder="For example: Team 1" value="${esc(store.player)}"></div>`;
@@ -1010,7 +1065,7 @@ function dailyPage(root) {
   <div class="page-title"><h1>Daily challenge</h1><p class="muted" data-day></p></div>
   <div class="grid2 modes">
     <section class="sheet mode-card">
-      ${aiCol("vui", "<span>Same 10 words for everyone today!</span><small>Who draws them best?</small>", "", "compact")}
+      ${aiCol("chao", "<span>Same 10 words for everyone today!</span><small>Who draws them best?</small>", "", "compact")}
       <ol class="rules">
         <li><b>10 words</b>, the same for every player today.</li>
         <li><b>20 seconds</b> each, no hearts: a miss just scores 0.</li>
@@ -1019,22 +1074,27 @@ function dailyPage(root) {
       </ol>
       ${nameField("dn")}
       <div data-state></div>
+      ${keepBox()}
     </section>
     <div data-board>${boardHtml(null, "Today's board")}</div>
   </div></main>`;
   let alive = true;
   const load = async () => {
     try {
-      const d = await api("/daily?me=" + encodeURIComponent(who()));
+      const d = await api(`/daily?me=${encodeURIComponent(who())}&ticket=${dailyTicket()}`);
       if (!alive) return;
       $("[data-day]", root).textContent = new Date(d.day + "T12:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
       $("[data-board]", root).innerHTML = boardHtml(d.board, "Today's board");
-      $("[data-state]", root).innerHTML = d.played != null
+      const u = d.unfinished;
+      $("[data-state]", root).innerHTML = u
+        ? `<div class="row"><a class="btn primary big" href="#/play?daily">${icon("play")}Go on with word ${u.word}</a><span class="muted">${num(u.score)} points so far</span></div>`
+        : d.played != null
         ? `<p class="done-line">${icon("calendar-check")}<span>You scored <b>${num(d.played)}</b> today. New words in ${untilMidnight()}.</span></p>`
         : `<div class="row"><a class="btn primary big" href="#/play?daily">${icon("play")}Play today's words</a></div>${who() === "Anonymous" ? `<p class="muted">Type a name to get on the board.</p>` : ""}`;
-    } catch (e) { $("[data-state]", root).innerHTML = `<p class="err-line">${esc(e.message)}</p>`; }
+    } catch (e) { if (alive) oops($("[data-state]", root), e.message, load); }
   };
   bindName(root, load);
+  chatty(root, [["[data-state] a", "point", () => ["No hearts to lose today. Go for it!", "use", "sap-ra"]], ...SMALL_TALK]);
   load();
   return () => { alive = false; };
 }
@@ -1043,7 +1103,7 @@ function dailyPage(root) {
 function levelsPage(root) {
   root.innerHTML = `${topbar("#/levels")}<main class="wrap">
   <div class="page-title"><h1>Levels</h1><p class="muted">5 words a level. Get 3 to pass and open the next one.</p></div>
-  <div class="lv-head">${aiCol("vui", "<span>50 levels in 5 worlds, each a bit harder and faster.</span><small>All 5 words right: 3 stars!</small>", "", "compact")}<div class="lv-name">${nameField("ln")}<p class="muted" data-total></p></div></div>
+  <div class="lv-head">${aiCol("chao", "<span>50 levels in 5 worlds, each a bit harder and faster.</span><small>All 5 words right: 3 stars!</small>", "", "compact")}<div class="lv-name">${nameField("ln")}<p class="muted" data-total></p>${keepBox()}</div></div>
   <div class="worlds" data-grid></div></main>`;
   let alive = true;
   const load = async () => {
@@ -1053,8 +1113,8 @@ function levelsPage(root) {
       const got = d.stages.reduce((n, s) => n + s.stars, 0);
       $("[data-total]", root).innerHTML = `${icon("star")} ${got} of ${d.stages.length * 3} stars${who() === "Anonymous" ? " · type a name to save your levels" : ""}`;
       const card = (s) => s.open
-        ? `<a class="lv ${s.stars ? "won" : "now"}" href="#/play?level=${s.n}"><small>Level</small><span class="n">${s.n}</span>${starsHtml(s.stars)}<span class="lv-meta">${esc(s.label)} · ${s.seconds} s</span></a>`
-        : `<div class="lv locked" aria-label="Level ${s.n}, locked"><small>Level</small><span class="n">${s.n}</span>${icon("lock")}<span class="lv-meta">${s.seconds} s</span></div>`;
+        ? `<a class="lv ${s.stars ? "won" : "now"}" data-n="${s.n}" data-s="${s.seconds}" data-stars="${s.stars}" href="#/play?level=${s.n}"><small>Level</small><span class="n">${s.n}</span>${starsHtml(s.stars)}<span class="lv-meta">${esc(s.label)} · ${s.seconds} s</span></a>`
+        : `<div class="lv locked" data-n="${s.n}" aria-label="Level ${s.n}, locked"><small>Level</small><span class="n">${s.n}</span>${icon("lock")}<span class="lv-meta">${s.seconds} s</span></div>`;
       $("[data-grid]", root).innerHTML = d.worlds.map((w) => {
         const list = d.stages.filter((s) => s.world === w.n), stars = list.reduce((n, s) => n + s.stars, 0);
         const open = list[0].open;
@@ -1062,9 +1122,14 @@ function levelsPage(root) {
           <span class="muted">Levels ${w.first}–${w.last} · ${open ? `${icon("star")} ${stars} of ${list.length * 3}` : `${icon("lock")} Pass level ${w.first - 1} to open`}</span></div>
           <div class="lv-grid">${list.map(card).join("")}</div></section>`;
       }).join("");
-    } catch (e) { $("[data-grid]", root).innerHTML = `<p class="err-line">${esc(e.message)}</p>`; }
+    } catch (e) { if (alive) oops($("[data-grid]", root), e.message, load); }
   };
   bindName(root, load);
+  chatty(root, [
+    [".lv.locked", "point", (a) => [`Level ${a.dataset.n} is locked. Pass level ${a.dataset.n - 1} first!`, "shake", "boi-roi"]],
+    [".lv.won", "point", (a) => [`Level ${a.dataset.n}: ${a.dataset.stars === "3" ? "3 stars, wow!" : "done. Want more stars?"}`, "jump", "vui"]],
+    [".lv", "point", (a) => [`Level ${a.dataset.n}: you get ${a.dataset.s} seconds a word.`, "use"]],
+    ...SMALL_TALK]);
   load();
   return () => { alive = false; };
 }
@@ -1076,14 +1141,15 @@ function badgesPage(root) {
   <div class="bd-stats" data-stats></div>
   <div class="bd-grid" data-grid></div></main>`;
   let alive = true;
-  api("/badges?me=" + encodeURIComponent(who())).then((d) => {
+  const load = () => api("/badges?me=" + encodeURIComponent(who())).then((d) => {
     if (!alive) return;
     const got = d.badges.filter((b) => b.earned).length, s = d.stats;
     $("[data-sub]", root).textContent = d.guest ? "Type a name on the home page or sign in to collect badges." : `${who()} has ${got} of ${d.badges.length}.`;
     $("[data-stats]", root).innerHTML = [["Games", s.games], ["Words guessed", s.solved], ["Best streak", s.best_streak], ["Daily days", s.days], ["Top level", s.top_level]]
       .map(([k, v]) => `<div><small>${k}</small><b>${num(v)}</b></div>`).join("");
     $("[data-grid]", root).innerHTML = d.badges.map((b) => `<div class="bd ${b.earned ? "earned" : ""}"><span class="bd-ic">${icon(b.earned ? b.icon : "lock")}</span><b>${esc(b.title)}</b><small>${esc(b.text)}</small></div>`).join("");
-  }).catch((e) => { $("[data-grid]", root).innerHTML = `<p class="err-line">${esc(e.message)}</p>`; });
+  }).catch((e) => { if (alive) oops($("[data-grid]", root), e.message, load); });
+  load();
   return () => { alive = false; };
 }
 
@@ -1105,18 +1171,24 @@ function roomPage(root) {
   if (code && saved?.code === code) return roomGame(root, saved);
   return roomJoin(root, code);
 }
+const avatarPicker = () => `<fieldset class="avatars"><legend>Pick your avatar</legend>${AVATARS.map((a) => `<label title="${a.title}"><input type="radio" name="avatar" value="${a.id}" aria-label="${a.title}" ${a.id === store.avatar ? "checked" : ""}>${avatar(a.id)}</label>`).join("")}</fieldset>`;
+const AVATAR_TALK = {
+  cat: "Meow! Paws off my pencil.", bear: "A bear! Big hugs.", frog: "Ribbit! Jump in.", bunny: "Bunny! Quick feet.", penguin: "Penguin! Stay cool.", octopus: "Eight arms, eight pens!",
+  ghost: "Boo! You scared me.", cactus: "Ouch! Careful, spiky.", mushroom: "A mushroom! Fun guy.", robot: "Hey, that's my cousin!", dino: "Rawr! So fierce.", strawberry: "Sweet choice!",
+};
 function roomJoin(root, linked) {
   const last = roomLast(), code = linked || last?.code || "";
   root.innerHTML = `${topbar("#/room")}<main class="wrap">
   <div class="page-title"><h1>Class room</h1><p class="muted">Everyone draws the same word at the same time. Faster drawings score more.</p></div>
   <div class="grid2 modes">
     <section class="sheet mode-card">
-      ${aiCol("vui", "<span>Got a code from your host?</span><small>Type it here to join.</small>", "", "compact")}
+      ${aiCol("chao", "<span>Got a code from your host?</span><small>Type it here to join.</small>", "", "compact")}
       <form class="form" data-join>
         ${nameField("rn")}
-        <div class="field"><label for="code">Room code</label><input id="code" class="input code-input" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" value="${esc(code)}" required></div>
+        ${avatarPicker()}
+        <div class="field"><label for="code">Room code</label><div class="row code-row"><input id="code" class="input code-input" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" value="${esc(code)}" required><button class="btn primary big" type="submit">${icon("users")}Join room</button></div></div>
         <p class="err-line" data-err hidden></p>
-        <button class="btn primary big" type="submit">${icon("users")}Join room</button>
+        ${keepBox()}
       </form>
     </section>
     <section class="sheet mode-card">
@@ -1128,10 +1200,19 @@ function roomJoin(root, linked) {
         <p class="err-line" data-err2 hidden></p>
         <button class="btn big" type="submit">${icon("plus")}Create room</button>
       </form>
-      ${META.lan_url ? `<p class="lan">${icon("wifi")}<span>Players on the same Wi-Fi open <b>${esc(META.lan_url)}</b>.</span></p>` : ""}
+      ${onlyHere() ? `<p class="lan warn">${icon("wifi")}<span>${META.lan_url ? "This computer is not on a Wi-Fi network, so phones cannot join. Connect it and start the game again."
+        : "Phones cannot join yet. Stop the game and start it again with <b>app.py --lan</b> to let them in."}</span></p>`
+        : META.lan_url ? `<p class="lan">${icon("wifi")}<span>Players on the same Wi-Fi open <b>${esc(META.lan_url)}</b>.</span></p>` : ""}
     </section>
   </div></main>`;
   bindName(root);
+  chatty(root, [
+    ["[name=avatar]", "pick", (i) => { store.avatar = i.value; return [AVATAR_TALK[i.value], i.value === "ghost" ? "shake" : "jump", i.value === "ghost" || i.value === "dino" ? "sap-ra" : "vui"]; }],
+    ["#code", "type", (i) => i.value.length === 4 ? ["That's a room code. Press Join!", "jump", "vui"] : i.value ? [`<b>${esc(i.value.toUpperCase())}</b>… ${4 - i.value.length} more.`, "nod"] : null],
+    ["#rounds", "pick", (i) => [{ 3: "3 words: short and sweet.", 5: "5 words: just right.", 10: "10 words? Brave class!" }[i.value], "nod", i.value === "10" ? "sap-ra" : "cho"]],
+    ["[data-only]", "pick", (i) => i.checked ? ["You run it, the class draws.", "use"] : ["You draw too? Great!", "jump", "vui"]],
+    ["[data-host] button", "point", () => ["I'll call the class together!", "use", "sap-ra"]],
+    ...SMALL_TALK]);
   const codeIn = $("#code", root);
   codeIn.oninput = () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z]/g, ""); };
   const enter = (r) => {
@@ -1145,12 +1226,12 @@ function roomJoin(root, linked) {
     e.preventDefault();
     const c = codeIn.value.trim();
     if (c.length !== 4) return fail($("[data-err]", root), new Error("A room code has 4 letters."));
-    try { enter(await api(`/room/${c}/join`, { player: who() === "Anonymous" ? "" : who(), pid: last?.code === c ? last.pid : "" })); }
+    try { enter(await api(`/room/${c}/join`, { player: who() === "Anonymous" ? "" : who(), pid: last?.code === c ? last.pid : "", keep: store.keep, avatar: store.avatar })); }
     catch (err) { fail($("[data-err]", root), err); }
   };
   $("[data-host]", root).onsubmit = async (e) => {
     e.preventDefault();
-    try { enter(await api("/room", { player: who() === "Anonymous" ? "" : who(), rounds: Number($("#rounds", root).value), plays: !$("[data-only]", root).checked })); }
+    try { enter(await api("/room", { player: who() === "Anonymous" ? "" : who(), rounds: Number($("#rounds", root).value), plays: !$("[data-only]", root).checked, keep: store.keep, avatar: store.avatar })); }
     catch (err) { fail($("[data-err2]", root), err); }
   };
   if (!code) $("#rn", root)?.focus(); else codeIn.focus();
@@ -1184,7 +1265,7 @@ function roomGame(root, sess) {
   bindTools(root, pad);
   pad.locked = true;
   const layer = (html) => { $(".stamp-layer", padEl)?.remove(); if (html) padEl.insertAdjacentHTML("beforeend", `<div class="stamp-layer">${html}</div>`); };
-  const players = (s) => s.players.map((p, i) => `<div class="b-row ${p.me ? "me" : ""} ${p.here ? "" : "away"} ${i === 0 && s.phase === "over" ? "first" : ""}"><span class="rank">${p.plays ? i + 1 : "–"}</span><span class="nm">${esc(p.name)}${p.host ? `<span class="acct-badge" title="Host">${icon("crown")}</span>` : ""}</span><span class="pl-done">${s.phase !== "lobby" && p.solved ? `${icon("check")}${num(p.seconds, 1)}s` : p.here ? "" : "away"}</span><span class="pt">${p.plays ? num(p.score) : ""}</span></div>`).join("");
+  const players = (s) => s.players.map((p, i) => `<div class="b-row ${p.me ? "me" : ""} ${p.here ? "" : "away"} ${i === 0 && s.phase === "over" ? "first" : ""}"><span class="rank">${p.plays ? i + 1 : "–"}</span>${avatar(p.avatar, p.name)}<span class="nm">${esc(p.name)}${p.host ? `<span class="acct-badge" title="Host">${icon("crown")}</span>` : ""}</span><span class="pl-done">${s.phase !== "lobby" && p.solved ? `${icon("check")}${num(p.seconds, 1)}s` : p.here ? "" : "away"}</span><span class="pt">${p.plays ? num(p.score) : ""}</span></div>`).join("");
   const control = (what, label, ic, cls = "primary") => {
     const ctl = $("[data-host-ctl]", root);
     if ($("[data-next]", ctl)?.dataset.label === label) return;
@@ -1194,6 +1275,19 @@ function roomGame(root, sess) {
       try { apply(await api(`/room/${code}/${what}`, { pid })); } catch (err) { toast(err.message); } finally { b.disabled = false; }
     };
   };
+
+  /* The lobby shows everyone's avatar on the big screen, and the robot greets each newcomer. */
+  let there = null;
+  function crowd() {
+    const box = $("[data-crowd]", root);
+    if (!alive || !box || st.phase !== "lobby") return;
+    const names = st.players.map((p) => p.name), fresh = there ? names.filter((n) => !there.includes(n)) : [];
+    if (there && !fresh.length && names.length === there.length) return;
+    there = names;
+    const most = 24, some = st.players.slice(-most);
+    box.innerHTML = some.map((p) => `<span class="mate ${fresh.includes(p.name) ? "new" : ""}">${avatar(p.avatar, p.name)}<small>${esc(p.name)}</small></span>`).join("") + (names.length > most ? `<span class="mate"><b>+${names.length - most}</b></span>` : "");
+    if (fresh.length) remark(root, `<b>${esc(fresh.at(-1))}</b> is here!`, "wave", "chao");
+  }
 
   function apply(s) {
     const fresh = s.round !== shownRound || s.phase !== shownPhase;
@@ -1215,11 +1309,12 @@ function roomGame(root, sess) {
       if (Math.abs(server - deadline) > 600) deadline = server;
     }
     $(".tools", root).style.display = s.me.plays ? "" : "none";
+    if (s.phase === "lobby") setTimeout(crowd);
     if (!fresh) return;
     shownRound = s.round; shownPhase = s.phase;
     const w = $("[data-word]", root);
     if (s.phase === "lobby") {
-      layer(`<span class="sub">Room code</span><span class="room-code">${esc(code)}</span><span class="sub">Join at ${esc(joinUrl.replace(/^https?:\/\//, ""))}</span>`);
+      layer(`<span class="sub">Room code</span><span class="room-code">${esc(code)}</span><span class="sub">${onlyHere() ? "Phones cannot join: start the game with app.py --lan" : `Join at ${esc(joinUrl.replace(/^https?:\/\//, ""))}`}</span><div class="crowd" data-crowd></div>`);
       setAI(root, "cho", s.is_host ? "<span>Show the code to the class.</span><small>Start when everyone is in.</small>" : "<span>You're in!</span><small>Waiting for the host to start…</small>");
     } else if (s.phase === "draw") {
       layer(s.me.plays ? "" : `<span class="sub">Everyone draws</span><span class="room-code room-word">${esc(s.word.en)}</span>`);
@@ -1240,7 +1335,7 @@ function roomGame(root, sess) {
     } else if (s.phase === "over") {
       pad.locked = true;
       const top = s.players[0], won = top && top.me && top.score > 0;
-      layer(`<span class="stamp ${won ? "" : "bad"}">${icon("trophy")}${top?.score ? `${esc(top.name)} wins!` : "Game over"}</span>${s.me.plays ? `<span class="sub">You scored ${num(s.me.score)} points</span>` : ""}`);
+      layer(`<span class="stamp ${won ? "" : "bad"}">${icon("trophy")}${top?.score ? `${esc(top.name)} wins!` : "Game over"}</span>${top?.score ? `<div class="podium">${[1, 0, 2].map((i) => s.players[i]).map((p, i) => p?.plays && p.score ? `<span class="p${[2, 1, 3][i]}">${avatar(p.avatar, p.name)}<small>${esc(p.name)}</small><b>${[2, 1, 3][i]}</b></span>` : "").join("")}</div>` : ""}${s.me.plays ? `<span class="sub">You scored ${num(s.me.score)} points</span>` : ""}`);
       setAI(root, won || !s.me.plays ? "vui" : "buon", won ? "<span>You won the room!</span>" : `<span>${top?.score ? `${esc(top.name)} won this time.` : "Nobody scored this time."}</span><small>Play again in a new room?</small>`);
       (won ? sfx.record : sfx.over)();
       for (const b of s.badges || []) toast(`New badge: ${b.title}!`);
@@ -1302,6 +1397,7 @@ const app = $("#app");
 let cleanup = null;
 function route() {
   cleanup?.(); cleanup = null;
+  talk?.abort(); talk = null;
   const key = location.hash.replace(/^#\/?/, "").split("?")[0];
   const [screen, title] = ROUTES[key] || ROUTES[""];
   const sub = key === "play" || key === "result" ? (location.hash.includes("daily") || RUN?.mode === "daily" && key === "result" ? "daily" : location.hash.includes("level") || RUN?.mode === "levels" && key === "result" ? "levels" : "") : key;
@@ -1316,7 +1412,9 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   store.muted = !store.muted;
   for (const m of $$("[data-mute]")) m.outerHTML = muteBtn();
+  if (talk && !talk.quiet()) remark(app, store.muted ? "Shh… I'll be quiet." : "Beep! I'm back.", store.muted ? "nod" : "jump", store.muted ? "ngu" : "vui");
 });
+document.addEventListener("change", (e) => { if (e.target.matches("[data-keep]")) store.keep = e.target.checked; });
 addEventListener("hashchange", route);
 (async () => {
   try { META = await api("/meta"); } catch { /* the screens show the error when they call the AI */ }

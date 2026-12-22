@@ -69,6 +69,8 @@ def fresh_players():
     badges.STATS = folder / "stats.json"
     game.RUNS.clear()
     rooms.ROOMS.clear()
+    auth.TRIES.clear()
+    game.SWEPT, game.KEEP_DAYS = None, 30
     AI.reset()
     return folder
 

@@ -48,11 +48,11 @@ Four modes (in the Gradio version shown at the defence):
 
 **Where do Easy, Medium and Hard come from?**
 From the measured test accuracy of each class (experiment E3, with 10 examples):
-- Easy: 60% and above (81 classes);
-- Medium: 30% to 60% (158 classes);
-- Hard: below 30% (106 classes).
+- Easy: 60% and above (80 classes);
+- Medium: 50% to 60% (44 classes);
+- Hard: 40% to 50% (49 classes).
 
-Four classes that cannot be drawn sensibly are left out of the game: camouflage, animal migration, squiggle, line.
+The scored modes use these 173 classes. The other 172 are left out: 40% is the lowest accuracy at which a good drawing is rarely missed, and four classes cannot be drawn sensibly (camouflage, animal migration, squiggle, line).
 
 **How is the canvas image processed?**
 1. Find the inked part.
@@ -99,7 +99,7 @@ There are only 60 drawings, so each one is worth 1.7 points. The difference is 6
 That prompt tells the model to look for a photograph, while the input is a black-and-white line drawing. "a drawing of" or "a doodle of" fits the data better, about 3 points more.
 
 **Do Vietnamese players draw differently?**
-Not measured at scale: only 92 drawings in the data come from Vietnam. The report lists this as a limitation. The game saves every drawing, so after enough play `plays.py` can measure it.
+Not measured at scale: only 92 drawings in the data come from Vietnam. The report lists this as a limitation. The game saves drawings for 30 days (players can switch that off), so after enough play `plays.py` can measure it.
 
 ## 6. Demo: a 3-minute script
 

@@ -130,6 +130,74 @@ class Rooms(Browser):
         s.wait_for_selector(".stamp.bad")
 
 
+    def test_a_player_picks_an_avatar_and_the_class_sees_it(self):
+        t, code = self.host()
+        s = self.page((375, 667), name="Mai")
+        s.goto(self.url + f"#/room?code={code}")
+        s.locator("[name=avatar][value=dino]").check(force=True)
+        s.wait_for_selector("[data-think]:has-text('Rawr')")
+        join = s.locator("[data-join] button").bounding_box()
+        self.assertLessEqual(join["y"] + join["height"], 667)
+        s.click("[data-join] button")
+        for p in (s, t):
+            p.wait_for_selector("[data-players] .b-row:has-text('Mai') [data-avatar=dino]")
+        t.wait_for_selector("[data-crowd] [data-avatar=dino]")
+        t.wait_for_selector("[data-think]:has-text('Mai is here!')")
+        t.wait_for_selector("[data-think]:has-text('Show the code')")
+        s.goto(self.url + "#/room")
+        self.assertTrue(s.is_checked("[name=avatar][value=dino]"))
+
+
+class Robot(Browser):
+    def gaze(self, p, x, y):
+        p.mouse.move(x, y)
+        p.wait_for_timeout(100)
+        return p.evaluate("parseFloat(document.querySelector('[data-bot]').style.getPropertyValue('--gx'))")
+
+    def test_it_looks_where_the_mouse_is(self):
+        p = self.page()
+        p.goto(self.url)
+        p.wait_for_selector("[data-bot]")
+        self.assertGreater(self.gaze(p, 1200, 300), 2)
+        self.assertLess(self.gaze(p, 2, 300), 0)
+
+    def test_it_answers_and_then_goes_back(self):
+        p = self.page(name="Mai")
+        p.goto(self.url + "#/levels")
+        before = p.inner_text("[data-think]")
+        p.hover(".lv.locked >> nth=0")
+        p.wait_for_selector("[data-think]:has-text('Level 2 is locked')")
+        p.wait_for_function("(t) => document.querySelector('[data-think]').innerText === t", arg=before)
+
+    def test_a_guess_is_never_replaced_by_small_talk(self):
+        p = self.page(name="Mai")
+        p.goto(self.url + "#/free")
+        p.hover("[data-cap]")
+        p.wait_for_selector("[data-think]:has-text('Draw first')")
+        self.stroke(p)
+        p.wait_for_selector("[data-think]:has-text('cloud')")
+        said = p.inner_text("[data-think]")
+        p.hover("[data-heat]")
+        p.wait_for_timeout(3000)
+        self.assertEqual(p.inner_text("[data-think]"), said)
+
+    def test_a_name_cannot_put_html_in_the_bubble(self):
+        p = self.page()
+        p.goto(self.url)
+        p.fill("#pn", "<i>x</i>")
+        p.wait_for_selector("[data-think]:has-text('Hi <i>x</i>!')")
+        self.assertEqual(p.locator("[data-think] i").count(), 0)
+
+    def test_it_stands_still_when_motion_is_reduced(self):
+        p = self.page()
+        p.emulate_media(reduced_motion="reduce")
+        p.goto(self.url)
+        p.wait_for_selector("[data-bot]")
+        p.mouse.move(1200, 300)
+        p.wait_for_timeout(100)
+        self.assertEqual(p.evaluate("document.querySelector('[data-bot]').style.getPropertyValue('--gx')"), "")
+
+
 class Playing(Browser):
     def test_solving_a_word(self):
         p = self.page(name="Mai")
@@ -199,6 +267,61 @@ class Playing(Browser):
         p.fill("#cn", "Mai Guest")
         p.click("[data-claim] [type=submit]")
         p.wait_for_selector(".wordcard .lbl:has-text('Level 2')")
+
+
+class SmallThings(Browser):
+    def test_a_reload_goes_on_with_the_daily_words(self):
+        p = self.page(name="Reload")
+        self.ai({self.begin(p, "#/play?daily"): 0.9})
+        self.stroke(p)
+        p.wait_for_selector(".wordcard .lbl:has-text('Word 2 of 10')")
+        p.reload()
+        p.wait_for_selector(".wordcard .lbl:has-text('Word 2 of 10')")
+        self.assertEqual(p.locator(".pips .ok").count(), 1)
+        p.goto(self.url + "#/daily")
+        p.click("text=Go on with word 2")
+        p.wait_for_selector(".wordcard .lbl:has-text('Word 2 of 10')")
+
+    def test_the_how_to_card_does_not_swallow_a_space(self):
+        p = self.page(seen=False)
+        p.goto(self.url + "#/play")
+        p.wait_for_selector("[data-ready]")
+        p.goto(self.url + "#/levels")
+        p.click("[data-name]")
+        p.keyboard.type("Lan Anh")
+        self.assertEqual(p.input_value("[data-name]"), "Lan Anh")
+
+    def test_draw_another_waits_for_a_first_drawing(self):
+        p = self.page()
+        p.goto(self.url + "#/ai-draws")
+        p.wait_for_selector("[data-again]", state="attached")
+        self.assertFalse(p.is_visible("[data-again]"))
+
+    def test_a_lost_connection_offers_another_try(self):
+        p = self.page(name="Mai")
+        for screen, there in (("levels", ".lv"), ("daily", "[data-state] a.btn"), ("badges", ".bd")):
+            p.route("**/api/" + screen + "**", lambda r: r.abort())
+            p.goto(self.url + "#/" + screen)
+            p.wait_for_selector("[data-retry]")
+            p.unroute("**/api/" + screen + "**")
+            p.click("[data-retry]")
+            p.wait_for_selector(there)
+            self.assertEqual(p.locator("[data-retry]").count(), 0)
+
+    def test_the_host_learns_that_phones_cannot_join(self):
+        p = self.page(name="Teacher")
+        p.goto(self.url + "#/room")
+        p.wait_for_selector(".lan.warn:has-text('--lan')")
+        p.click("[data-host] button")
+        p.wait_for_selector(".stamp-layer:has-text('--lan')")
+
+    def test_no_thanks_to_saving_reaches_the_server(self):
+        p = self.page(name="Mai")
+        p.goto(self.url)
+        p.uncheck("[data-keep]")
+        with p.expect_request("**/api/run") as sent:
+            p.click("[data-go]")
+        self.assertIs(sent.value.post_data_json["keep"], False)
 
 
 class Layout(Browser):

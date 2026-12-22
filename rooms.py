@@ -31,7 +31,7 @@ class Room:
     def __init__(self, rounds):
         self.code = self.new_code()
         self.rounds = rounds
-        self.players = {}  # pid -> {name, score, solved, words, seconds, points, plays, seen}
+        self.players = {}  # pid -> {name, score, solved, words, seconds, points, plays, keep, avatar, seen}
         self.host = None
         self.owner = None  # who opened the room: host again whenever they are here
         self.phase = "lobby"  # lobby -> draw -> reveal -> draw … -> over
@@ -51,14 +51,14 @@ class Room:
             if code not in ROOMS:
                 return code
 
-    def add(self, name, plays=True):
+    def add(self, name, plays=True, keep=True, avatar=""):
         if len(self.players) >= MAX_PLAYERS:
             raise HTTPException(403, "This room is full.")
         if self.named(name):
             raise HTTPException(409, f"Someone in this room already uses that name. Pick another one. If it was you, try again in {AWAY} seconds.")
         pid = uuid.uuid4().hex
         self.players[pid] = {"name": name, "score": 0, "solved": False, "words": 0, "seconds": None, "points": 0,
-                             "plays": plays, "seen": time.time()}
+                             "plays": plays, "keep": keep, "avatar": avatar, "seen": time.time()}
         self.host = self.host or pid
         self.owner = self.owner or pid
         return pid
@@ -133,7 +133,7 @@ class Room:
             "me": {k: me[k] for k in ("name", "score", "solved", "seconds", "points", "plays")},
             "players": [{"name": p["name"], "score": p["score"], "solved": p["solved"], "seconds": p["seconds"],
                          "points": p["points"], "host": q == self.host, "me": q == pid,
-                         "plays": p["plays"], "here": self.here(q)} for q, p in players],
+                         "avatar": p["avatar"], "plays": p["plays"], "here": self.here(q)} for q, p in players],
         }
         if self.phase == "over":
             out["badges"] = me.get("badges", [])
@@ -174,15 +174,22 @@ def player_name(body_name, authorization):
 rooms = APIRouter(prefix="/api/room")
 
 
+AVATAR = Field("", max_length=20, pattern="^[a-z]*$")  # one of the doodles in web/robots.js; the page draws it
+
+
 class NewRoom(BaseModel):
     player: str = Field("", max_length=100)
     rounds: int = Field(5, ge=1, le=15)
     plays: bool = True  # False: the host only runs the room
+    keep: bool = True  # False: do not save the drawings
+    avatar: str = AVATAR
 
 
 class Join(BaseModel):
     player: str = Field("", max_length=100)
     pid: str = Field("", max_length=64)  # the seat this device had in the room, if any
+    keep: bool = True
+    avatar: str = AVATAR
 
 
 class Pid(BaseModel):
@@ -202,7 +209,7 @@ def create(body: NewRoom, authorization: str = Header(default="")):
         room = Room(body.rounds)
         ROOMS[room.code] = room
     with room.lock:
-        pid = room.add(name, body.plays)
+        pid = room.add(name, body.plays, body.keep, body.avatar)
         return {"pid": pid, "state": room.state(pid)}
 
 
@@ -216,6 +223,7 @@ def join(code: str, body: Join, authorization: str = Header(default="")):
             if room.phase == "over":
                 raise HTTPException(403, "This game has finished. Ask your host for a new room.")
             pid = room.add(name)
+        room.players[pid].update(keep=body.keep, avatar=body.avatar)
         return {"pid": pid, "state": room.state(pid)}
 
 
@@ -280,7 +288,7 @@ def guess(code: str, body: RoomGuess, at: float = Depends(arrived)):
             elapsed = min(max(0.0, at - room.start), ROOM_SECONDS)
             points = round(10 + 90 * (1 - elapsed / ROOM_SECONDS))
             me.update(solved=True, seconds=round(elapsed, 1), points=points, score=me["score"] + points, words=me["words"] + 1)
-            save_round(me["name"], tier, word, image, True, elapsed, points, guesses, "room")
+            save_round(me["name"], tier, word, image, True, elapsed, points, guesses, "room", me["keep"])
             event = "solved"
         return {"guesses": guesses_out(shown), "event": event, "rank": rank, "near": None if ok else rank,
                 "points": me["points"], "seconds": me["seconds"], "state": room.state(body.pid)}
