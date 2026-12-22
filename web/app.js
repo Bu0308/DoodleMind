@@ -990,7 +990,7 @@ function levelsPage(root) {
   <div class="page-title"><h1>Levels</h1><p class="muted">5 words a level. Get 3 to pass and open the next one.</p></div>
   <div class="lv-head">${aiCol("vui", "<span>50 levels in 5 worlds, each a bit harder and faster.</span><small>All 5 words right: 3 stars!</small>", "", "compact")}<div class="lv-name">${nameField("ln")}<p class="muted" data-total></p></div></div>
   <div class="worlds" data-grid></div></main>`;
-  let alive = true, first = true;
+  let alive = true;
   const load = async () => {
     try {
       const d = await api("/levels?me=" + encodeURIComponent(who()));
@@ -1007,8 +1007,6 @@ function levelsPage(root) {
           <span class="muted">Levels ${w.first}–${w.last} · ${open ? `${icon("star")} ${stars} of ${list.length * 3}` : `${icon("lock")} Pass level ${w.first - 1} to open`}</span></div>
           <div class="lv-grid">${list.map(card).join("")}</div></section>`;
       }).join("");
-      const now = $(".lv.now", root);
-      if (now && first) { first = false; requestAnimationFrame(() => setTimeout(() => { if (alive) now.scrollIntoView({ block: "center", behavior: "instant" }); }, 60)); }
     } catch (e) { $("[data-grid]", root).innerHTML = `<p class="err-line">${esc(e.message)}</p>`; }
   };
   bindName(root, load);
