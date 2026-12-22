@@ -6,6 +6,7 @@
     python evaluate.py style      E4  line width and colours
     python evaluate.py blip       E5  BLIP captions, questions and re-ranking
     python evaluate.py speed      E6  time per guess on this laptop
+    python evaluate.py calibration  E8  do the AI's percentages match how often it is right?
 """
 import json
 import sys
@@ -16,7 +17,7 @@ from pathlib import Path
 import torch
 
 import vlm
-from doodle import TEMPLATES, Guesser, load_drawings, render, split
+from doodle import ALPHA, TEMPLATES, Guesser, load_drawings, render, split
 
 RESULTS = Path(__file__).parent / "results"
 RESULTS.mkdir(exist_ok=True)
@@ -259,6 +260,29 @@ def task_blip(per_class=1, rerank_classes=2):
         "right class inside CLIP top-5": round(100 * upper / n, 1),
     }
     save("blip", out)
+
+
+def task_calibration():
+    """Pick the number that makes the percentages honest on one half of the test drawings and
+    check it on the other half. (E7 is e2e.py.)"""
+    text = class_text(Guesser(CLIPS["CLIP ViT-B/16"]).clip.encode_texts, TEMPLATES)
+    emb = clip_embeddings(CLIPS["CLIP ViT-B/16"], CLIPS["CLIP ViT-B/16"])
+    proto = torch.nn.functional.normalize(teach_embeddings().mean(1), dim=-1)
+    half = torch.arange(len(LABELS)) % 30 < 15
+    out = {}
+    for name, logits in (("text + examples", 100 * emb @ text.T + ALPHA * 100 * emb @ proto.T), ("text only", 100 * emb @ text.T)):
+        loss = {t / 10: torch.nn.functional.cross_entropy(logits[half] / (t / 10), LABELS[half]).item() for t in range(5, 61)}
+        best = min(loss, key=loss.get)
+        out[name] = {"best divisor": best}
+        for label, t in (("raw", 1.0), ("honest", best)):
+            p, guess = (logits[~half] / t).softmax(-1).max(1)
+            right = guess == LABELS[~half]
+            out[name][label] = {
+                f"{lo}-{hi} %": {"share": round(100 * s.float().mean().item(), 1), "says": round(100 * p[s].mean().item(), 1), "right": round(100 * right[s].float().mean().item(), 1)}
+                for lo, hi in ((0, 25), (25, 50), (50, 80), (80, 101))
+                if (s := (p >= lo / 100) & (p < hi / 100)).any()
+            }
+    save("calibration", out)
 
 
 def task_speed(repeats=20):

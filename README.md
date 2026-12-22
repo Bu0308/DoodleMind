@@ -41,14 +41,15 @@ Inspired by one-button games: start right away, short runs, one number to beat, 
 - Easy words come first, then harder ones. Difficulty comes from CLIP's measured accuracy on each word (`results/per_class.json`).
 - Only words CLIP gets right at least 40 % of the time are played (173 of 345), so a good drawing is rarely missed. Easy words have 60 % or more, Medium 50–60 %, Hard 40–50 %.
 - Easy words need CLIP's first guess. A Medium word also counts as CLIP's second guess and a Hard word as its third, as long as CLIP gives it at least 15 %. When the word is in CLIP's top 5 but does not count yet, the robot says "Getting warm".
+- The AI looks after every stroke, during a long stroke, and once more when time runs out. What counts is when your drawing reached the server, so a busy AI never costs you a heart or points.
 - Points per word = 10 + 90 × the share of time left, multiplied by your streak: x1, x1.5 after 3 words, x2 after 6, up to x3.
 - The leaderboard keeps each player's best run. The server keeps the clock and the score, so the browser cannot cheat.
 
 ## More ways to play
 
 - **Daily challenge** (`#/daily`): the same 10 words for everyone today, picked from the date (4 Easy, 4 Medium, 2 Hard). 20 seconds each, no hearts. Only a player's first try counts on today's board.
-- **Levels** (`#/levels`): 50 levels of 5 words in five worlds of ten: Warm-up, Getting going, Steady hand, Tricky and Master. Get 3 words to pass and open the next level; 4 words give 2 stars, all 5 give 3. The clock goes from 22 seconds at level 1 down to 10 seconds at level 50, and the words move from all easy, through medium, to all hard. Progress is saved for named players and accounts.
-- **Class room** (`#/room`): a host creates a room and shows its 4-letter code; players join from their own phones or laptops. Everyone draws the same word at the same time for 30 seconds; faster drawings score more. The host starts each word, and the room shows who has finished.
+- **Levels** (`#/levels`): 50 levels of 5 words in five worlds of ten: Warm-up, Getting going, Steady hand, Tricky and Master. Get 3 words to pass and open the next level; 4 words give 2 stars, all 5 give 3. The clock goes from 22 seconds at level 1 down to 10 seconds at level 50, and the words move from all easy, through medium, to all hard. Progress is saved for named players and accounts; a guest who passes a level can type a name there and keep the stars.
+- **Class room** (`#/room`): a host creates a room and shows its 4-letter code; players join from their own phones or laptops. Everyone draws the same word at the same time for 30 seconds; faster drawings score more. The host starts each word and can end it early, and the room shows who has finished. A teacher can tick "I only run the room" to host without drawing. If the host's page is gone for 10 seconds, another player can go on; a player who closed the page gets the same seat and points back by joining with the same name.
 - **Badges** (`#/badges`): 14 badges for things like a first game, a streak of 6, a drawing guessed in under 3 seconds, three daily challenges, passing level 10, 25 or all 50, or winning a class room.
 
 Seven modes, each with its own robot whose 8 faces follow how confident CLIP is:
@@ -90,6 +91,16 @@ The numbers below are measured on the 345 Quick, Draw! classes, with a test set 
 
 **End-to-end test in a real browser** (`e2e.py`): 60 real drawings are redrawn stroke by stroke on the app's canvas in Chrome. CLIP is right 38.3% of the time through the app, against 45.0% when given the original drawing directly; the gap comes from the trip through the canvas.
 
+**Honest percentages** (`evaluate.py calibration`): adding the example drawings makes CLIP's own percentages far too high. Dividing the scores by 3.3 before the softmax fixes that without changing the order of the guesses. The divisor is picked on one half of the test drawings; on the other half:
+
+| The AI says | Right before | Right after |
+|---|---|---|
+| over 80% | 56% | 83% |
+| 50–80% | 25% | 57% |
+| 25–50% | 15% | 43% |
+
+Players see the honest numbers, and the robot's faces follow them. The rules for Medium and Hard words still use CLIP's raw 15%.
+
 ### BLIP: for explaining, not for scoring
 
 BLIP (base, Salesforce) does three things in Free draw: it captions the drawing, answers English questions, and draws an **attention heatmap**.
@@ -117,12 +128,21 @@ Batching several drawings into one CLIP call was tried but was not faster, becau
 ## Experiments
 
 ```bash
-.venv/bin/python evaluate.py models style fewshot early blip speed   # writes results/*.json
+.venv/bin/python evaluate.py models style fewshot early blip speed calibration   # writes results/*.json
 .venv/bin/python figures.py                                          # writes figures/*.png
 .venv/bin/python plays.py                                            # stats on saved runs
 .venv/bin/python app.py &   # then in another terminal:
 uv run --with playwright python e2e.py 60 && .venv/bin/python e2e_score.py
 ```
+
+## Tests
+
+```bash
+.venv/bin/python -m unittest discover tests            # rules, levels and class rooms, about 2 seconds
+uv run --with playwright python tests/browser.py       # the pages in Google Chrome, about 2 minutes
+```
+
+Both use a scripted AI, so they need no models, and they write only to temporary folders, never to `data/`.
 
 ## Source
 
@@ -138,6 +158,7 @@ uv run --with playwright python e2e.py 60 && .venv/bin/python e2e_score.py
 | `web/` | the game page: HTML, hand-drawn CSS, JavaScript, bundled fonts, icons and logo |
 | `evaluate.py`, `figures.py` | experiments E1–E6 and charts |
 | `e2e.py`, `e2e_score.py` | E7: draw real drawings on the canvas in Chrome and score them |
+| `tests/` | automatic tests of the rules, class rooms and pages |
 | `docs/build/` | sources of the report and slides |
 | `docs/REVIEW_QA.md` | questions and answers for the project defence |
 | `DESIGN.md` | interface decisions: colours, fonts, logo, robots, game rules |

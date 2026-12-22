@@ -409,7 +409,7 @@ a.chip:hover { background: var(--hl); }
 .stars svg { width: 26px; height: 26px; color: #c9c2b6; }
 .stars .on svg { color: var(--ink); fill: #ffd43b; }
 .modes { align-items: start; }
-.mode-card { padding: 24px 26px; display: grid; gap: 16px; }
+.mode-card { padding: 24px 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .mode-card h2 { display: flex; align-items: center; gap: 8px; font-size: 26px; }
 .mode-card .rules { font-size: 19px; line-height: 31px; }
 .form { display: grid; gap: 14px; }
@@ -544,3 +544,79 @@ a.lv:hover { translate: -1px -1px; box-shadow: 4px 4px 0 var(--ink); background:
   .ai-col:not(.compact) .think { padding: 18px 26px 20px; font-size: 22px; min-height: 0; }
   .ai-col.compact .think { min-height: 0; }
 }
+
+/* ---------- the drawing always fits the window ---------- */
+.b-row.away { opacity: .55; }
+.b-row.away .pl-done { color: var(--muted); }
+.room-word { font-size: clamp(34px, 7vw, 64px); letter-spacing: 0; line-height: 1.15; overflow-wrap: anywhere; }
+.claim { width: 100%; }
+@media (max-width: 1020px) { .topbar { gap: 14px; } }
+@media (max-width: 960px) { .topbar .logo-text { display: none; } }
+@media (max-width: 720px) { .topbar .chip { padding: 0 10px; } .topbar .chip span { display: none; } }
+/* narrow windows with two columns: the robot's side keeps enough room */
+@media (min-width: 901px) and (max-width: 1100px) { .grid2 { grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); } }
+/* tablets upright: a slimmer top bar, and the canvas leaves room for the word, the robot and the tools */
+@media (max-width: 900px) {
+  .topbar { gap: 12px; padding: 10px 20px; }
+  .topbar .nav a:nth-child(5) { margin-left: 4px; padding-left: 8px; }
+  .tabs { justify-items: stretch; margin: 0; }
+  .pad-col { justify-self: center; max-width: min(100%, calc(100dvh - 210px)); }
+  .play .pad-col { max-width: min(100%, calc(100dvh - 415px)); }
+  .play .top { flex-wrap: nowrap; gap: 12px; }
+  .play .skip { padding: 0 14px; }
+  .play .skip .cost { display: none; }
+  .play .ai-col { grid-template-columns: 88px minmax(0, 1fr); }
+  .play .ai-col .thinker { width: 88px; }
+  .play .wordcard .word { font-size: 32px; }
+}
+/* phones upright: everything above the canvas gets smaller while playing */
+@media (max-width: 640px) and (orientation: portrait) {
+  .topbar { padding: 6px 16px; }
+  .play { gap: 8px; padding-bottom: 8px; }
+  .play .top { gap: 6px 12px; }
+  .play .wordcard { padding: 4px 14px 6px; }
+  .play .wordcard .word { font-size: 25px; }
+  .play .tape { top: -10px; height: 16px; }
+  .play .top .timer { width: 54px; height: 54px; }
+  .play .top .timer b { font-size: 21px; }
+  .play .heart { width: 24px; height: 24px; }
+  .play .grid2 { gap: 8px; }
+  .play .ai-col, .play .ai-col.compact { grid-template-columns: 54px minmax(0, 1fr); }
+  .play .ai-col .thinker, .play .ai-col.compact .thinker { width: 54px; display: block; }
+  .play .think, .play .ai-col.compact .think { font-size: 17px; line-height: 1.2; padding: 6px 16px; min-height: 58px; gap: 2px; }
+  .play .think small, .play .ai-col.compact .think small { font-size: 14px; }
+  .play .pad-col { gap: 8px; max-width: min(100%, max(240px, calc(100dvh - 326px))); }
+}
+/* phones on their side: canvas left with its tools beside it, word, clock and robot on the right */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar { padding: 4px 16px; }
+  .wrap { padding: 4px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); gap: 8px; }
+  .grid2:has(.pad-col) { grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+  .pad-col, .play .pad-col { --side: calc(100dvh - 22px); order: 0; justify-self: start; width: auto; min-width: 0; max-width: none; grid-template-columns: var(--side) auto; gap: 8px; align-items: start; }
+  .tools { flex-direction: column; flex-wrap: nowrap; }
+  .tools .spacer { display: none; }
+  .tools .btn { width: 44px; height: 44px; padding: 0; }
+  .tools .btn span { display: none; }
+  .grid2:has(.pad-col) .ai-col { order: 0; grid-template-columns: 64px minmax(0, 1fr); }
+  .grid2:has(.pad-col) .ai-col .thinker { width: 64px; }
+  .ai-col .bot { order: -1; }
+  .ai-col .think-dots, .ai-col .ai-note { display: none; }
+  .think, .ai-col.compact .think, .ai-col:not(.compact) .think { font-size: 18px; padding: 10px 18px; min-height: 0; text-align: left; border-radius: 30px 40px 28px 44px / 36px 30px 40px 32px; }
+  .topbar:has(+ .play) { display: none; }
+  .play { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 10px 14px; max-width: none; padding-top: 10px; }
+  .play .grid2 { display: contents; }
+  .play .pad-col { grid-column: 1; grid-row: 1 / span 2; }
+  .play .top { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
+  .play .top .spacer { display: none; }
+  .play .top .wordcard { grid-column: 1; grid-row: 1; justify-self: start; padding: 6px 16px 8px; }
+  .play .wordcard .word { font-size: 25px; }
+  .play .top .timer { grid-column: 2; grid-row: 1; width: 60px; height: 60px; }
+  .play .top .timer b { font-size: 23px; }
+  .play .top .hud { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 12px; }
+  .play .heart { width: 26px; height: 26px; }
+  .play .top .skip { grid-column: 2; grid-row: 2; justify-self: end; height: 44px; padding: 0 12px; }
+  .play .skip span { display: none; }
+  .play .ai-col, .play .room-col { grid-column: 2; grid-row: 2; }
+  .play .room-col .ai-col { grid-column: auto; grid-row: auto; }
+}
+@media (max-width: 340px) { .topbar { gap: 4px; padding-inline: 10px; } }

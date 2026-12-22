@@ -23,6 +23,10 @@ TEMPLATES = [
     "a simple line drawing of a {}.",
     "a child's drawing of a {}.",
 ]
+# CLIP's own percentages are far too sure of themselves: "over 80 %" was right 56 % of the
+# time. Dividing the scores by these before the softmax makes the percentages honest. The
+# order of the guesses stays the same (E8; one value with example drawings, one without).
+CALM, CALM_TEXT_ONLY = 3.3, 1.1
 ALPHA = 4.0  # weight of the example drawings next to the text, chosen on validation data in E3
 
 
@@ -111,6 +115,11 @@ def _length(mask):
     return edge.sum() / 2
 
 
+def calm(logits, use_examples=True):
+    """Scores to percentages that match how often the AI is right."""
+    return (logits / (CALM if use_examples else CALM_TEXT_ONLY)).softmax(-1)
+
+
 class Guesser:
     """CLIP as a classifier without training.
 
@@ -180,10 +189,16 @@ class Guesser:
         return out
 
     def guess(self, image, k=5, use_examples=True):
-        emb = self.embed([image])
-        p = self.logits(emb, use_examples=use_examples).softmax(-1)[0]
-        top = p.topk(min(k, len(self.names)))
-        return {self.names[i]: float(v) for v, i in zip(top.values, top.indices)}
+        return self.read(image, k, use_examples)[0]
+
+    def read(self, image, k=5, use_examples=True):
+        """The top guesses twice, in the same order: with CLIP's raw percentages, which the
+        game's rules use, and with honest ones to show to players."""
+        logits = self.logits(self.embed([image]), use_examples=use_examples)[0]
+        raw = logits.softmax(-1)
+        honest = calm(logits, use_examples)
+        top = raw.topk(min(k, len(self.names))).indices.tolist()
+        return {self.names[i]: float(raw[i]) for i in top}, {self.names[i]: float(honest[i]) for i in top}
 
 
 @lru_cache(None)

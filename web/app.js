@@ -198,26 +198,32 @@ function setAI(root, face, html, err = false) {
 const nm = (g) => esc(g.en);
 const Nm = (g) => esc(g.en.charAt(0).toUpperCase() + g.en.slice(1));
 /* Face and words of the robot for a list of guesses. Same steps as the design:
-   no ink → cho, first guess under 25 % → boi-roi, under 50 % → nghi, from 50 % → sap-ra, right word → vui. */
-function readGuesses(g, word) {
+   no ink → cho, first guess under 25 % → boi-roi, under 50 % → nghi, from 50 % → sap-ra, right word → vui.
+   near: the right word is among the guesses but does not count yet. Only then does the robot say it is close;
+   being sure of a wrong word is no reason to cheer the player on. */
+function readGuesses(g, word, near = false) {
   if (!g || !g.length) return ["cho", "<span>Waiting for you to draw…</span>"];
   const [a, b, c, d] = g;
   if (word && a.en === word) return ["vui", `<span><b>${Nm(a)}</b>! Did I get it?</span>`];
   if (!word && a.p >= 0.8) return ["vui", `<span>That has to be <b>${nm(a)}</b>!</span>`];
-  if (a.p >= 0.5) return ["sap-ra", `<span>Oh! Looks like <b>${nm(a)}</b>…</span><small>Just one more stroke!</small>`];
+  if (near) return ["sap-ra", `<span>Hmm… <b>${nm(a)}</b>?</span><small>Getting warm! Add a detail or two.</small>`];
+  if (word && a.p >= 0.5) return ["nghi", `<span>Is it <b>${nm(a)}</b>?</span><small>If not, show me more!</small>`];
+  if (a.p >= 0.5) return ["sap-ra", `<span>Oh! Looks like <b>${nm(a)}</b>…</span>`];
   if (a.p >= 0.25 && b) return ["nghi", `<span>Hmm… <b>${nm(a)}</b>?<br>Or maybe <b>${nm(b)}</b>?</span>${c ? `<small>Could also be: ${[c, d].filter(Boolean).map(nm).join(", ")}…</small>` : ""}`];
   return ["boi-roi", `<span>Hmm… <b>${nm(a)}</b>?</span><small>Not so sure…</small>`];
 }
 
 /* ------------------------------------------------------------------ canvas */
 const PEN = "#1f2937";
+const LIVE_MS = 700; // how often the AI may look while the pen is still down
 const HINT = (text) => `<div class="hint">${icon("pencil")}<span>${text}</span></div>`;
 
 class Pad {
-  constructor(el, { onStroke = null, readonly = false, hint = "Draw your first stroke here" } = {}) {
+  /* onStroke: the drawing changed and the pen is up. onLive: the pen is still down; asked every LIVE_MS while it moves. */
+  constructor(el, { onStroke = null, onLive = null, readonly = false, hint = "Draw your first stroke here" } = {}) {
     this.el = el; this.cv = $("canvas", el); this.cv.width = this.cv.height = 600;
     this.ctx = this.cv.getContext("2d"); this.strokes = []; this.tool = "pen"; this.cur = null;
-    this.onStroke = onStroke; this.locked = false; this.hint = hint;
+    this.onStroke = onStroke; this.onLive = onLive; this.version = 0; this.isLocked = false; this.hint = hint;
     el.classList.toggle("readonly", readonly);
     this.showHint(true);
     if (readonly) return;
@@ -225,6 +231,14 @@ class Pad {
     el.addEventListener("pointermove", (e) => this.move(e));
     el.addEventListener("pointerup", () => this.up());
     el.addEventListener("pointercancel", () => this.up());
+  }
+  get locked() { return this.isLocked; }
+  /* Locking also ends a stroke in progress, so it cannot run on into the next word. */
+  set locked(on) { this.isLocked = on; if (on) this.drop(); }
+  drop() { this.cur = null; clearTimeout(this.live); this.live = null; }
+  changed() {
+    this.version++;
+    this.live ??= setTimeout(() => { this.live = null; if (this.cur) this.onLive?.(); }, LIVE_MS);
   }
   showHint(on) {
     $(".hint", this.el)?.remove();
@@ -236,7 +250,7 @@ class Pad {
     e.preventDefault();
     try { this.el.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     this.cur = { tool: this.tool, pts: [this.pos(e)] };
-    this.strokes.push(this.cur); this.showHint(false); this.paint(this.cur);
+    this.strokes.push(this.cur); this.showHint(false); this.paint(this.cur); this.changed();
   }
   move(e) {
     if (!this.cur) return;
@@ -245,12 +259,12 @@ class Pad {
     for (const ev of evs) {
       const p = this.pos(ev), q = this.cur.pts.at(-1);
       if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5) continue;
-      this.cur.pts.push(p); this.segment(this.cur.tool, q, p);
+      this.cur.pts.push(p); this.segment(this.cur.tool, q, p); this.changed();
     }
   }
   up() {
     if (!this.cur) return;
-    this.cur = null;
+    this.drop();
     if (!this.hasInk()) this.showHint(true);
     this.onStroke?.();
   }
@@ -266,8 +280,8 @@ class Pad {
     c.beginPath(); c.moveTo(...s.pts[0]); for (const p of s.pts.slice(1)) c.lineTo(...p); c.stroke();
   }
   redraw() { this.ctx.globalCompositeOperation = "source-over"; this.ctx.clearRect(0, 0, 600, 600); for (const s of this.strokes) this.paint(s); }
-  undo() { if (!this.strokes.length || this.locked) return; this.strokes.pop(); this.redraw(); if (!this.hasInk()) this.showHint(true); this.onStroke?.(); }
-  clear() { this.strokes = []; this.redraw(); this.showHint(true); }
+  undo() { if (!this.strokes.length || this.locked) return; this.drop(); this.version++; this.strokes.pop(); this.redraw(); if (!this.hasInk()) this.showHint(true); this.onStroke?.(); }
+  clear() { this.drop(); this.version++; this.strokes = []; this.redraw(); this.showHint(true); }
   hasInk() { return this.strokes.some((s) => s.tool === "pen"); }
   png() { return this.cv.toDataURL("image/png"); }
   snapshot() {
@@ -301,7 +315,7 @@ const toolsHtml = () => `<div class="tools" role="toolbar" aria-label="Drawing t
   <button class="icon-btn" data-tool="eraser" aria-pressed="false" aria-label="Eraser" title="Eraser">${icon("eraser")}</button>
   <button class="icon-btn" data-act="undo" aria-label="Undo" title="Undo (Z)">${icon("undo-2")}</button>
   <span class="spacer"></span>
-  <button class="btn sm" data-act="clear">${icon("trash-2")}Clear</button></div>`;
+  <button class="btn sm" data-act="clear" aria-label="Clear">${icon("trash-2")}<span>Clear</span></button></div>`;
 function bindTools(root, pad) {
   for (const b of $$("[data-tool]", root)) b.onclick = () => {
     pad.tool = b.dataset.tool;
@@ -310,14 +324,21 @@ function bindTools(root, pad) {
   $("[data-act=undo]", root).onclick = () => pad.undo();
   $("[data-act=clear]", root).onclick = () => { if (pad.locked) return; pad.clear(); pad.onStroke?.(); };
 }
-/* Send the newest drawing; if the player draws while the AI is busy, only the newest one goes next. */
+/* Send the newest drawing; if the player draws while the AI is busy, only the newest one goes next.
+   go.live() is for a stroke still being drawn: a bonus look, left out when the AI is slow. */
 function latest(send) {
-  let busy = false, again = false;
-  return async function go() {
+  let busy = false, again = false, took = 0, ended = 0;
+  async function go() {
     if (busy) { again = true; return; }
     busy = true;
-    try { await send(); } finally { busy = false; if (again) { again = false; go(); } }
-  };
+    const t = performance.now();
+    try { await send(); } finally {
+      ended = performance.now(); took = ended - t; busy = false;
+      if (again) { again = false; go(); }
+    }
+  }
+  go.live = () => { if (!busy && performance.now() - ended > 3 * took) go(); };
+  return go;
 }
 
 /* ------------------------------------------------------------ shared frame */
@@ -361,10 +382,10 @@ function home(root) {
       ${store.account
         ? `<p class="acct-line">${icon("user-round")}<span>You are playing as <b>${esc(store.account)}</b>.</span> <a href="#/account">Change</a></p>`
         : `<form class="field" data-form><label for="pn">Your name or team</label>
-        <input id="pn" class="input" maxlength="24" autocomplete="nickname" placeholder="For example: Team 1" value="${esc(store.player)}"></form>
-        <p class="acct-line muted">Want to keep your name and best score? <a href="#/account?signup">Create an account</a> or <a href="#/account">sign in</a>. Optional.</p>`}
-      <div class="home-meta"><p class="best-line" data-best></p><p class="best-line"><a href="#/badges" data-badges>${icon("award")}<span>Badges</span></a></p></div>
+        <input id="pn" class="input" maxlength="24" autocomplete="nickname" placeholder="For example: Team 1" value="${esc(store.player)}"></form>`}
       <div class="row"><button class="btn primary big" data-go>${icon("play")}Play now</button><span class="muted" data-kbd>or press <kbd>Space</kbd></span></div>
+      <div class="home-meta"><p class="best-line" data-best></p><p class="best-line"><a href="#/badges" data-badges>${icon("award")}<span>Badges</span></a></p></div>
+      ${store.account ? "" : `<p class="acct-line muted">Want to keep your name and best score? <a href="#/account?signup">Create an account</a> or <a href="#/account">sign in</a>. Optional.</p>`}
     </section>
     <section class="page">
       <h2 class="home-h2">How to play</h2>
@@ -469,12 +490,12 @@ function play(root) {
   const stage = Math.max(1, Math.min(50, parseInt(q.get("level"), 10) || 1));
   const back = { challenge: "#/", daily: "#/daily", levels: "#/levels" }[mode];
   const hearts = mode === "challenge";
-  root.innerHTML = `${topbar(back)}<main class="wrap">
+  root.innerHTML = `${topbar(back)}<main class="wrap play">
   <div class="top">
     <div class="wordcard" data-word><span class="tape"></span><span class="lbl">Getting a word…</span><span class="word">…</span></div>
     <div class="hud"><div class="hearts" data-hearts></div><div class="score"><span data-score>0</span><small>points</small><span data-mult></span></div></div>
     <span class="spacer"></span>
-    <button class="btn skip" data-skip title="${hearts ? "Skip this word, lose 1 heart" : "Skip this word"}">${icon("skip-forward")}<span>${hearts ? "Skip (−1 heart)" : "Skip"}</span></button>
+    <button class="btn skip" data-skip title="${hearts ? "Skip this word, lose 1 heart" : "Skip this word"}">${icon("skip-forward")}<span>Skip${hearts ? `<span class="cost"> (−1 heart)</span>` : ""}</span></button>
     ${timerHtml()}
   </div>
   <div class="grid2">
@@ -485,7 +506,11 @@ function play(root) {
   let alive = true, st = null, phase = "loading", deadline = 0, timeoutSent = false, lastSec = null, lives = META.lives;
   const gallery = [];
   const padEl = $("[data-pad]", root);
-  const pad = new Pad(padEl, { onStroke: () => { if (phase === "draw") { if (!pad.hasInk()) setAI(root, "cho", "<span>Waiting for you to draw…</span>"); else guess(); } } });
+  let seen = -1; // the version of the drawing the AI last looked at
+  const pad = new Pad(padEl, {
+    onStroke: () => { if (phase === "draw") { if (!pad.hasInk()) setAI(root, "cho", "<span>Waiting for you to draw…</span>"); else guess(); } },
+    onLive: () => { if (phase === "draw" && pad.hasInk()) guess.live(); },
+  });
   bindTools(root, pad);
   pad.locked = true;
   $("[data-word] .lbl", root).textContent = "First word coming up…";
@@ -541,19 +566,22 @@ function play(root) {
     if (left <= 0 && !timeoutSent) { timeoutSent = true; timeUp(); }
   }, 100);
 
+  const look = async () => {
+    seen = pad.version;
+    const r = await api(`/run/${st.id}/guess`, { image: pad.png() });
+    if (alive) handle(r);
+  };
   const guess = latest(async () => {
     if (phase !== "draw") return;
-    try {
-      const r = await api(`/run/${st.id}/guess`, { image: pad.png() });
-      if (alive) handle(r);
-    } catch (e) { if (alive && phase === "draw") setAI(root, "loi", `<span>${esc(e.message)}</span><small>Draw another stroke to try again.</small>`, true); }
+    try { await look(); } catch (e) { if (alive && phase === "draw") setAI(root, "loi", `<span>${esc(e.message)}</span><small>Draw another stroke to try again.</small>`, true); }
   });
   function handle(r) {
+    if (phase === "between" || phase === "over") return; // the word is already settled on this page
     if (r.event === "solved") return solved(r);
     if (r.event === "fail") return failed(r);
-    if (phase !== "draw") return;
-    const [face, html] = readGuesses(r.guesses, st.word.en);
-    setAI(root, r.near ? "sap-ra" : face, r.near ? `${html}<small>Getting warm! Add a detail or two.</small>` : html);
+    if (phase !== "draw" || r.state.index !== st.index) return;
+    const [face, html] = readGuesses(r.guesses, st.word.en, !!r.near);
+    setAI(root, face, html);
     if (r.state?.left != null) {
       const server = performance.now() + r.state.left * 1000;
       if (Math.abs(server - deadline) > 600) deadline = server;
@@ -594,20 +622,31 @@ function play(root) {
     try { startWord((await api(`/run/${st.id}/next`, {})).state); }
     catch (e) { setAI(root, "loi", `<span>${esc(e.message)}</span><div><button class="btn" data-retry>Try again</button></div>`, true); $("[data-retry]", root).onclick = next; }
   }
+  /* Time is up: the AI gets one last look at ink it has not seen, even mid-stroke, and the word
+     is not lost while a drawing sent in time is still with the AI. */
   async function timeUp() {
     phase = "waiting";
+    const settled = () => !alive || phase !== "waiting";
     try {
-      const r = await api(`/run/${st.id}/timeout`, {});
-      if (!alive) return;
+      if (pad.hasInk() && pad.version !== seen) await look().catch(() => {});
+      let r;
+      for (;;) {
+        if (settled()) return;
+        r = await api(`/run/${st.id}/timeout`, {});
+        if (settled()) return;
+        if (!r.wait) break;
+        await wait(200);
+      }
       if (r.event === "fail") failed(r);
       else { phase = "draw"; timeoutSent = false; deadline = performance.now() + (r.state.left || 0.5) * 1000; }
-    } catch (e) { phase = "draw"; timeoutSent = false; deadline = performance.now() + 1500; toast(e.message); }
+    } catch (e) { if (settled()) return; phase = "draw"; timeoutSent = false; deadline = performance.now() + 1500; toast(e.message); }
   }
   $("[data-skip]", root).onclick = async () => {
     if (phase !== "draw") return;
     phase = "waiting"; $("[data-skip]", root).disabled = true;
-    try { const r = await api(`/run/${st.id}/skip`, {}); if (alive && r.event === "fail") failed(r); else phase = "draw"; }
-    catch (e) { phase = "draw"; $("[data-skip]", root).disabled = false; toast(e.message); }
+    const settled = () => !alive || phase !== "waiting"; // the AI's answer may arrive first
+    try { const r = await api(`/run/${st.id}/skip`, {}); if (settled()) return; if (r.event === "fail") failed(r); else phase = "draw"; }
+    catch (e) { if (settled()) return; phase = "draw"; $("[data-skip]", root).disabled = false; toast(e.message); }
   };
   const key = (e) => { if (e.key.toLowerCase() === "z" && !e.target.closest("input")) { e.preventDefault(); pad.undo(); } };
   addEventListener("keydown", key);
@@ -691,11 +730,16 @@ function over(root) {
     : mode === "daily" ? `${icon("calendar-check")}Daily done!` : s.passed ? `${icon("flag")}Level ${s.stage} passed!` : `Level ${s.stage} not passed`;
   const note = mode === "challenge" ? (gap ? `Your best is ${num(s.previous_best)}. Only ${num(gap)} points short!` : "")
     : mode === "daily" ? (s.counted ? "Your score is on today's board. New words tomorrow!" : RUN.player === "Anonymous" ? "Type a name to get on today's board." : "Only your first try counts on today's board.")
+    : s.passed && s.guest ? ""
     : s.passed ? (s.next ? `Level ${s.next} is open!` : "You passed every level!") : `Get ${s.need} of 5 words to pass.`;
+  const claiming = mode === "levels" && s.passed && s.guest;
   const buttons = mode === "challenge"
     ? `<button class="btn primary big" data-again>${icon("rotate-ccw")}Play again</button><button class="btn" data-share>${icon("share-2")}Share score</button><a class="btn ghost" href="#/">Home</a>`
     : mode === "daily"
       ? `<a class="btn primary big" href="#/daily">${icon("calendar")}Today's board</a><button class="btn" data-share>${icon("share-2")}Share score</button><a class="btn ghost" href="#/">Home</a>`
+      : s.passed && s.guest ? `<form class="form claim" data-claim><div class="field"><label for="cn">Type a name to save your stars</label><input id="cn" class="input" maxlength="24" autocomplete="nickname" placeholder="For example: Team 1" required></div>
+          <p class="err-line" data-claim-err role="alert"></p>
+          <div class="row"><button class="btn primary big" type="submit">${icon("play")}Save and play level ${s.next}</button><a class="btn ghost" href="#/levels">All levels</a></div></form>`
       : `${s.next ? `<a class="btn primary big" href="#/play?level=${s.next}" data-go>${icon("play")}Level ${s.next}</a><button class="btn" data-again>${icon("rotate-ccw")}Retry</button>` : `<button class="btn primary big" data-again>${icon("rotate-ccw")}Try again</button>`}<a class="btn ghost" href="#/levels">All levels</a>`;
   root.innerHTML = `${topbar({ challenge: "#/", daily: "#/daily", levels: "#/levels" }[mode])}<main class="wrap"><div class="grid2 res">
     <section class="sheet gallery"><h2>Your drawings this run</h2>${g.length ? `<div class="g-grid">${g.map(item).join("")}</div>` : `<p class="empty">No drawings in this run.</p>`}</section>
@@ -707,7 +751,7 @@ function over(root) {
         ${s.badges?.length ? `<div class="new-badges"><b>${icon("award")}New badge${s.badges.length > 1 ? "s" : ""}!</b>${s.badges.map(badgeChip).join("")}</div>` : ""}
         <div class="quote" data-cap>The AI is looking at your drawing <span class="dots-wait"><i></i><i></i><i></i></span></div>
         <div class="row">${buttons}</div>
-        ${mode === "daily" ? "" : `<p class="muted" style="font-size:16px" data-kbd>Press <kbd>Space</kbd> to ${mode === "levels" && s.next ? "play the next level" : "play again"}.</p>`}
+        ${mode === "daily" || claiming ? "" : `<p class="muted" style="font-size:16px" data-kbd>Press <kbd>Space</kbd> to ${mode === "levels" && s.next ? "play the next level" : "play again"}.</p>`}
       </section>
       ${mode === "levels" ? "" : boardHtml(s.board, mode === "daily" ? "Today's board" : "Leaderboard")}
     </div></div></main>`;
@@ -722,6 +766,17 @@ function over(root) {
   const again = () => { RUN = null; location.hash = mode === "levels" ? `#/play?level=${s.next || s.stage}` : "#/play"; };
   const retry = () => { RUN = null; location.hash = mode === "levels" ? `#/play?level=${s.stage}` : "#/play"; };
   if ($("[data-again]", root)) $("[data-again]", root).onclick = retry;
+  if (claiming) $("[data-claim]", root).onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $("[data-claim-err]", root), btn = $("[data-claim] [type=submit]", root);
+    btn.disabled = true; err.textContent = "";
+    try {
+      const r = await api(`/run/${RUN.id}/claim`, { player: $("#cn", root).value.trim() });
+      store.player = r.player;
+      if (r.summary.badges.length) toast(`New badge: ${r.summary.badges.map((b) => b.title).join(", ")}!`);
+      again();
+    } catch (e2) { err.textContent = e2.message; btn.disabled = false; $("#cn", root).focus(); }
+  };
   if ($("[data-share]", root)) $("[data-share]", root).onclick = async () => {
     const url = META.lan_url || location.origin;
     const text = mode === "daily"
@@ -733,8 +788,8 @@ function over(root) {
       toast("Copied! Paste it into any chat.");
     } catch (e) { if (e.name !== "AbortError") toast("Could not copy. Take a screenshot instead."); }
   };
-  if (matchMedia("(pointer: coarse)").matches) $("[data-kbd]", root).remove();
-  const key = (e) => { if (mode !== "daily" && e.code === "Space" && !e.target.closest("input, button, a")) { e.preventDefault(); again(); } };
+  if (matchMedia("(pointer: coarse)").matches) $("[data-kbd]", root)?.remove();
+  const key = (e) => { if (mode !== "daily" && !claiming && e.code === "Space" && !e.target.closest("input, button, a")) { e.preventDefault(); again(); } };
   addEventListener("keydown", key);
   return () => removeEventListener("keydown", key);
 }
@@ -771,7 +826,7 @@ function free(root) {
   </div></main>`;
   let alive = true, asking = 0, busy = false;
   const padEl = $("[data-pad]", root);
-  const pad = new Pad(padEl, { onStroke: () => { asking++; run(); } });
+  const pad = new Pad(padEl, { onStroke: () => { asking++; run(); }, onLive: () => run.live() });
   bindTools(root, pad);
   const ex = $("[data-ex]", root), labels = $("#labels", root);
   const show = (g) => g.filter((x, i) => i === 0 || x.p >= 0.01);
@@ -1033,15 +1088,25 @@ function badgesPage(root) {
 }
 
 /* --------------------------------------------------------------- class room */
-const ROOM_KEY = "dm.room";
-const roomSaved = () => { try { return JSON.parse(sessionStorage.getItem(ROOM_KEY) || "null"); } catch { return null; } };
+/* The seat in a room. This tab goes straight back to it (sessionStorage); after closing the tab, joining
+   again with the same name gives the seat back (localStorage), so two people can still share a device. */
+const ROOM_KEY = "dm.room", ROOM_HOURS = 3;
+const readRoom = (box) => { try { return JSON.parse(box.getItem(ROOM_KEY) || "null"); } catch { return null; } };
+const roomSaved = () => readRoom(sessionStorage);
+const roomLast = () => { const r = readRoom(localStorage); return r && Date.now() - r.at < ROOM_HOURS * 3600e3 ? r : null; };
+const saveRoom = (code, pid) => { const r = JSON.stringify({ code, pid, at: Date.now() }); sessionStorage.setItem(ROOM_KEY, r); localStorage.setItem(ROOM_KEY, r); };
+function forgetRoom(code) {
+  sessionStorage.removeItem(ROOM_KEY);
+  if (readRoom(localStorage)?.code === code) localStorage.removeItem(ROOM_KEY);
+}
 function roomPage(root) {
   const code = (qs().get("code") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
   const saved = roomSaved();
   if (code && saved?.code === code) return roomGame(root, saved);
   return roomJoin(root, code);
 }
-function roomJoin(root, code) {
+function roomJoin(root, linked) {
+  const last = roomLast(), code = linked || last?.code || "";
   root.innerHTML = `${topbar("#/room")}<main class="wrap">
   <div class="page-title"><h1>Class room</h1><p class="muted">Everyone draws the same word at the same time. Faster drawings score more.</p></div>
   <div class="grid2 modes">
@@ -1059,6 +1124,7 @@ function roomJoin(root, code) {
       <p>You get a code to show the class. Players join from their phones or laptops, and you start each word.</p>
       <form class="form" data-host>
         <div class="field"><label for="rounds">Words in the game</label><select id="rounds" class="input"><option>3</option><option selected>5</option><option>10</option></select></div>
+        <label class="check"><input type="checkbox" data-only><span>I only run the room <span class="muted">(for teachers: you do not draw)</span></span></label>
         <p class="err-line" data-err2 hidden></p>
         <button class="btn big" type="submit">${icon("plus")}Create room</button>
       </form>
@@ -1069,20 +1135,22 @@ function roomJoin(root, code) {
   const codeIn = $("#code", root);
   codeIn.oninput = () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z]/g, ""); };
   const enter = (r) => {
-    sessionStorage.setItem(ROOM_KEY, JSON.stringify({ code: r.state.code, pid: r.pid }));
-    location.hash = `#/room?code=${r.state.code}`;
+    saveRoom(r.state.code, r.pid);
+    const to = `#/room?code=${r.state.code}`;
+    if (location.hash === to) route(); // opened from the invite link: the address does not change
+    else location.hash = to;
   };
   const fail = (el, e) => { el.hidden = false; el.textContent = e.message; };
   $("[data-join]", root).onsubmit = async (e) => {
     e.preventDefault();
     const c = codeIn.value.trim();
     if (c.length !== 4) return fail($("[data-err]", root), new Error("A room code has 4 letters."));
-    try { enter(await api(`/room/${c}/join`, { player: who() === "Anonymous" ? "" : who() })); }
+    try { enter(await api(`/room/${c}/join`, { player: who() === "Anonymous" ? "" : who(), pid: last?.code === c ? last.pid : "" })); }
     catch (err) { fail($("[data-err]", root), err); }
   };
   $("[data-host]", root).onsubmit = async (e) => {
     e.preventDefault();
-    try { enter(await api("/room", { player: who() === "Anonymous" ? "" : who(), rounds: Number($("#rounds", root).value) })); }
+    try { enter(await api("/room", { player: who() === "Anonymous" ? "" : who(), rounds: Number($("#rounds", root).value), plays: !$("[data-only]", root).checked })); }
     catch (err) { fail($("[data-err2]", root), err); }
   };
   if (!code) $("#rn", root)?.focus(); else codeIn.focus();
@@ -1091,7 +1159,7 @@ function roomJoin(root, code) {
 function roomGame(root, sess) {
   const { code, pid } = sess;
   const joinUrl = `${META.lan_url || location.origin}/#/room?code=${code}`;
-  root.innerHTML = `${topbar("#/room")}<main class="wrap">
+  root.innerHTML = `${topbar("#/room")}<main class="wrap play">
   <div class="top">
     <div class="wordcard" data-word><span class="tape"></span><span class="lbl">Room ${esc(code)}</span><span class="word">…</span></div>
     <div class="hud"><div class="round-line" data-round></div><div class="score"><span data-score>0</span><small>points</small></div></div>
@@ -1107,12 +1175,25 @@ function roomGame(root, sess) {
     </div>
   </div></main>`;
   const padEl = $("[data-pad]", root);
-  let alive = true, st = null, deadline = 0, lastSec = null, shownRound = -1, shownPhase = "";
-  const pad = new Pad(padEl, { onStroke: () => { if (st?.phase === "draw" && !st.me.solved) { if (!pad.hasInk()) setAI(root, "cho", "<span>Waiting for you to draw…</span>"); else guess(); } } });
+  let alive = true, st = null, deadline = 0, lastSec = null, shownRound = -1, shownPhase = "", seen = -1;
+  const drawing = () => st?.phase === "draw" && st.me.plays && !st.me.solved;
+  const pad = new Pad(padEl, {
+    onStroke: () => { if (drawing()) { if (!pad.hasInk()) setAI(root, "cho", "<span>Waiting for you to draw…</span>"); else guess(); } },
+    onLive: () => { if (drawing() && pad.hasInk()) guess.live(); },
+  });
   bindTools(root, pad);
   pad.locked = true;
   const layer = (html) => { $(".stamp-layer", padEl)?.remove(); if (html) padEl.insertAdjacentHTML("beforeend", `<div class="stamp-layer">${html}</div>`); };
-  const players = (s) => s.players.map((p, i) => `<div class="b-row ${p.me ? "me" : ""} ${i === 0 && s.phase === "over" ? "first" : ""}"><span class="rank">${i + 1}</span><span class="nm">${esc(p.name)}${p.host ? `<span class="acct-badge" title="Host">${icon("crown")}</span>` : ""}</span><span class="pl-done">${s.phase !== "lobby" && p.solved ? `${icon("check")}${num(p.seconds, 1)}s` : ""}</span><span class="pt">${num(p.score)}</span></div>`).join("");
+  const players = (s) => s.players.map((p, i) => `<div class="b-row ${p.me ? "me" : ""} ${p.here ? "" : "away"} ${i === 0 && s.phase === "over" ? "first" : ""}"><span class="rank">${p.plays ? i + 1 : "–"}</span><span class="nm">${esc(p.name)}${p.host ? `<span class="acct-badge" title="Host">${icon("crown")}</span>` : ""}</span><span class="pl-done">${s.phase !== "lobby" && p.solved ? `${icon("check")}${num(p.seconds, 1)}s` : p.here ? "" : "away"}</span><span class="pt">${p.plays ? num(p.score) : ""}</span></div>`).join("");
+  const control = (what, label, ic, cls = "primary") => {
+    const ctl = $("[data-host-ctl]", root);
+    if ($("[data-next]", ctl)?.dataset.label === label) return;
+    ctl.innerHTML = `<button class="btn ${cls}" data-next data-label="${label}">${icon(ic)}${label}</button>`;
+    $("[data-next]", ctl).onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { apply(await api(`/room/${code}/${what}`, { pid })); } catch (err) { toast(err.message); } finally { b.disabled = false; }
+    };
+  };
 
   function apply(s) {
     const fresh = s.round !== shownRound || s.phase !== shownPhase;
@@ -1122,19 +1203,18 @@ function roomGame(root, sess) {
     $("[data-round]", root).textContent = s.round ? `Word ${s.round} of ${s.rounds}` : `${s.players.length} in the room`;
     const ctl = $("[data-host-ctl]", root);
     if (s.is_host && s.phase !== "draw" && s.phase !== "over") {
-      const label = s.phase === "lobby" ? "Start the first word" : s.round >= s.rounds ? "Show the results" : "Next word";
-      if (!$("[data-next]", ctl) || $("[data-next]", ctl).dataset.label !== label) {
-        ctl.innerHTML = `<button class="btn primary" data-next data-label="${label}">${icon("play")}${label}</button>`;
-        $("[data-next]", ctl).onclick = async (e) => { e.currentTarget.disabled = true; try { apply(await api(`/room/${code}/next`, { pid })); } catch (err) { toast(err.message); } };
-      }
+      control("next", s.phase === "lobby" ? "Start the first word" : s.round >= s.rounds ? "Show the results" : "Next word", "play");
+    } else if (s.is_host && s.phase === "draw") {
+      control("end", "End this word", "skip-forward", "sm");
     } else if (s.phase === "over") {
       ctl.innerHTML = `<a class="btn primary" href="#/room" data-new>${icon("plus")}New room</a><a class="btn ghost" href="#/">Home</a>`;
-      $("[data-new]", ctl).onclick = () => sessionStorage.removeItem(ROOM_KEY);
+      $("[data-new]", ctl).onclick = () => forgetRoom(code);
     } else ctl.innerHTML = s.phase === "draw" ? "" : `<p class="muted">The host starts the next word.</p>`;
     if (s.phase === "draw" && s.left != null) {
       const server = performance.now() + s.left * 1000;
       if (Math.abs(server - deadline) > 600) deadline = server;
     }
+    $(".tools", root).style.display = s.me.plays ? "" : "none";
     if (!fresh) return;
     shownRound = s.round; shownPhase = s.phase;
     const w = $("[data-word]", root);
@@ -1142,11 +1222,17 @@ function roomGame(root, sess) {
       layer(`<span class="sub">Room code</span><span class="room-code">${esc(code)}</span><span class="sub">Join at ${esc(joinUrl.replace(/^https?:\/\//, ""))}</span>`);
       setAI(root, "cho", s.is_host ? "<span>Show the code to the class.</span><small>Start when everyone is in.</small>" : "<span>You're in!</span><small>Waiting for the host to start…</small>");
     } else if (s.phase === "draw") {
-      layer(""); pad.clear(); pad.locked = s.me.solved; lastSec = null;
+      layer(s.me.plays ? "" : `<span class="sub">Everyone draws</span><span class="room-code room-word">${esc(s.word.en)}</span>`);
+      pad.clear(); pad.locked = s.me.solved || !s.me.plays; lastSec = null; seen = -1;
+      if (!s.me.plays) pad.showHint(false);
       w.innerHTML = `<span class="tape"></span><span class="lbl">Word ${s.round} of ${s.rounds} · draw this:</span><span class="word">${esc(s.word.en)}</span>`;
       w.classList.remove("new"); void w.offsetWidth; w.classList.add("new");
       sfx.start();
-      setAI(root, "cho", "<span>Waiting for you to draw…</span>");
+      setAI(root, "cho", s.me.plays ? "<span>Waiting for you to draw…</span>" : "<span>The class is drawing!</span><small>The word ends when everyone is done.</small>");
+    } else if (s.phase === "reveal" && !s.me.plays) {
+      const got = s.players.filter((p) => p.solved).length;
+      layer(`<span class="stamp">${got} of ${s.players.filter((p) => p.plays).length} got it</span><span class="sub">The word was: ${esc(s.word.en)}</span>`);
+      setAI(root, got ? "vui" : "buon", "<span>Ready for the next one?</span>");
     } else if (s.phase === "reveal") {
       pad.locked = true;
       layer(s.me.solved ? `<span class="stamp">${icon("party-popper")}Got it!</span><span class="plus">+${num(s.me.points)}</span>` : `<span class="stamp bad">Time's up!</span><span class="sub">The word was: ${esc(s.word.en)}</span>`);
@@ -1154,14 +1240,15 @@ function roomGame(root, sess) {
     } else if (s.phase === "over") {
       pad.locked = true;
       const top = s.players[0], won = top && top.me && top.score > 0;
-      layer(`<span class="stamp ${won ? "" : "bad"}">${icon("trophy")}${top?.score ? `${esc(top.name)} wins!` : "Game over"}</span><span class="sub">You scored ${num(s.me.score)} points</span>`);
-      setAI(root, won ? "vui" : "buon", won ? "<span>You won the room!</span>" : `<span>${top?.score ? `${esc(top.name)} won this time.` : "Nobody scored this time."}</span><small>Play again in a new room?</small>`);
+      layer(`<span class="stamp ${won ? "" : "bad"}">${icon("trophy")}${top?.score ? `${esc(top.name)} wins!` : "Game over"}</span>${s.me.plays ? `<span class="sub">You scored ${num(s.me.score)} points</span>` : ""}`);
+      setAI(root, won || !s.me.plays ? "vui" : "buon", won ? "<span>You won the room!</span>" : `<span>${top?.score ? `${esc(top.name)} won this time.` : "Nobody scored this time."}</span><small>Play again in a new room?</small>`);
       (won ? sfx.record : sfx.over)();
       for (const b of s.badges || []) toast(`New badge: ${b.title}!`);
     }
   }
   const guess = latest(async () => {
-    if (st?.phase !== "draw" || st.me.solved) return;
+    if (!drawing()) return;
+    seen = pad.version;
     try {
       const r = await api(`/room/${code}/guess`, { pid, image: pad.png() });
       if (!alive) return;
@@ -1171,8 +1258,8 @@ function roomGame(root, sess) {
         layer(`<span class="stamp">${icon("party-popper")}Got it!</span><span class="plus">+${num(r.points)}</span><span class="sub">Waiting for the others…</span>`);
         sfx.ding(); navigator.vibrate?.(40);
       } else if (r.guesses.length && st.phase === "draw") {
-        const [face, html] = readGuesses(r.guesses, st.word.en);
-        setAI(root, r.near ? "sap-ra" : face, r.near ? `${html}<small>Getting warm! Add a detail or two.</small>` : html);
+        const [face, html] = readGuesses(r.guesses, st.word.en, !!r.near);
+        setAI(root, face, html);
       }
       apply(r.state);
     } catch (e) { if (alive) setAI(root, "loi", `<span>${esc(e.message)}</span>`, true); }
@@ -1181,7 +1268,7 @@ function roomGame(root, sess) {
     try { const s = await api(`/room/${code}?pid=${pid}`); if (alive) apply(s); }
     catch (e) {
       if (!alive) return;
-      if (e.status === 404) { sessionStorage.removeItem(ROOM_KEY); clearInterval(timer); layer(`<span class="stamp bad">Room closed</span><span class="sub">${esc(e.message)}</span>`); $("[data-host-ctl]", root).innerHTML = `<a class="btn primary" href="#/room">${icon("users")}Join or host a room</a>`; }
+      if (e.status === 404) { forgetRoom(code); clearInterval(timer); layer(`<span class="stamp bad">Room closed</span><span class="sub">${esc(e.message)}</span>`); $("[data-host-ctl]", root).innerHTML = `<a class="btn primary" href="#/room">${icon("users")}Join or host a room</a>`; }
     }
   };
   const timer = setInterval(poll, 1000);
@@ -1192,16 +1279,19 @@ function roomGame(root, sess) {
     $(".arc", t).setAttribute("stroke-dashoffset", String(RING * (1 - left / st.seconds)));
     $("b", t).textContent = sec; t.classList.toggle("low", sec <= 5); t.setAttribute("aria-label", `${sec} seconds left`);
     if (sec !== lastSec && sec <= 5 && sec > 0 && !st.me.solved) sfx.tick();
+    if (sec === 0 && lastSec !== 0 && drawing() && pad.hasInk() && pad.version !== seen) guess(); // one last look, even mid-stroke
     lastSec = sec;
   }, 100);
   $("[data-leave]", root).onclick = async () => {
     try { await api(`/room/${code}/leave`, { pid }); } catch { /* the room may be gone already */ }
-    sessionStorage.removeItem(ROOM_KEY); location.hash = "#/room";
+    forgetRoom(code); location.hash = "#/room";
   };
+  const back = () => { if (!document.hidden) poll(); }; // a page in the background asks rarely: catch up at once
+  document.addEventListener("visibilitychange", back);
   const key = (e) => { if (e.key.toLowerCase() === "z" && !e.target.closest("input")) { e.preventDefault(); pad.undo(); } };
   addEventListener("keydown", key);
   poll();
-  return () => { alive = false; clearInterval(timer); clearInterval(tick); removeEventListener("keydown", key); };
+  return () => { alive = false; clearInterval(timer); clearInterval(tick); removeEventListener("keydown", key); document.removeEventListener("visibilitychange", back); };
 }
 
 /* ------------------------------------------------------------------ router */

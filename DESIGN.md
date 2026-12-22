@@ -20,12 +20,14 @@ Decisions for the game page (`web/`). Change them here first, then in the code.
 ## Screens (chosen layout "D")
 
 - **Home**: a notebook with two pages.
-  - Left page: name, personal best, "Play now" (or Space).
+  - Left page: name, "Play now" (or Space) right under it, then personal best and the account line. The button must be in sight on a 360 × 640 phone.
   - Right page: rules and leaderboard.
   - The seven modes are tabs on the notebook's edge; under 900 px they move to a bottom bar.
 - **Playing**: word card and timer on top, canvas on the left, the AI on the right.
   - There is no percentage table; instead a thought bubble and a robot.
-  - On phones the robot sits beside the bubble above the canvas, and the whole screen fits without scrolling at 375 × 812.
+  - On phones the robot sits beside the bubble above the canvas, and the whole screen fits without scrolling from 360 × 640 up.
+  - Phones on their side: canvas on the left with the tools beside it; word, clock and robot on the right; no top bar while playing.
+  - Tablets upright: the canvas shrinks to leave room for the word, the robot and the tools.
 - **Result**:
   - Left: the run's drawings, stretched to the height of the right column.
   - Right: result card (stamp, points, words solved, best streak, BLIP's caption of the fastest drawing, "Play again") and the leaderboard.
@@ -36,14 +38,14 @@ Decisions for the game page (`web/`). Change them here first, then in the code.
 
 Drawn like the logo: thick ink outline, a solid coloured head, a cream screen for a face and solid oval eyes. Each mode has its own robot: Challenge is the orange logo robot with a stopwatch, Daily a yellow one with a sun on its antenna and a calendar page, Levels a red one with a flag and a star, Class room a teal one with two antennas and a megaphone, Free draw a blue round head with a crayon, AI draws a green painter with a beret and brush, AI thinks a purple TV head with a magnifier.
 
-One face for each moment (the face names are the code's keys); the numbers come from CLIP's first guess:
+One face for each moment (the face names are the code's keys); the numbers come from CLIP's first guess, after `calm()` in `doodle.py` has made its percentages honest:
 
 | Face | When | Bubble |
 |---|---|---|
 | cho | no ink yet | "Waiting for you to draw…" |
 | boi-roi | first guess < 25 % | "Hmm… X?" |
-| nghi | < 50 % | "Hmm… X? Or maybe Y?" |
-| sap-ra | ≥ 50 % | "Oh! Looks like X…" |
+| nghi | < 50 %, or sure of a wrong word in a game | "Hmm… X? Or maybe Y?", "Is it X? If not, show me more!" |
+| sap-ra | the right word is in the top 5 but does not count yet; ≥ 50 % in free drawing | "Getting warm!", "Oh! Looks like X…" |
 | vui | right word (or ≥ 80 % in free drawing) | "X! Did I get it?" |
 | buon | time up or skipped | "I give up…" |
 | ngu | waking up | "Waking up…" |
@@ -77,8 +79,8 @@ Inspired by one-button arcade games: start in one tap, short rounds, a single nu
 - **Daily and levels** reuse the playing screen. Without hearts, the row under the word card shows one dot per word: green when guessed, red when missed, yellow for the current word. Skip costs nothing there.
 - **Fair judging**: when CLIP's second or third guess counts, the bubble says "Close enough!" and which guess it was. When the word is in the top 5 but does not count yet, the robot leans in and says "Getting warm!".
 - **Levels**: 50 levels in five worlds of ten, each world under its own heading with its star count. Cards show the number, stars and "Easy words · 21 s"; locked levels are dashed, faded and show a lock. The next level to play has a dashed outline, and the page scrolls to it. On phones the cards drop the text and fit five to a row.
-- **Class room**: the join form and the host form sit side by side. In the lobby the canvas shows the room code in large letters and the join address, so a teacher can put it on the projector. The right column lists players with a crown for the host, a tick and the time for those who finished, and the host's "Next word" button.
-- **Result**: the stamp changes by mode ("Daily done!", "Level 2 passed!"), levels show stars and a "Level 3" button, and new badges appear as chips and a toast.
+- **Class room**: the join form and the host form sit side by side. In the lobby the canvas shows the room code in large letters and the join address, so a teacher can put it on the projector. The right column lists players with a crown for the host, a tick and the time for those who finished, "away" for those who are gone, and the host's "Next word" or "End this word" button. A host who only runs the room sees the word in large letters on the canvas, for the projector, and is listed last without points.
+- **Result**: the stamp changes by mode ("Daily done!", "Level 2 passed!"), levels show stars and a "Level 3" button, and new badges appear as chips and a toast. A guest who passes a level gets a name field and "Save and play level 2" instead.
 
 ## Landing page (`site/`)
 

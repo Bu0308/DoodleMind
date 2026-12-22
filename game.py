@@ -26,14 +26,14 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from PIL import Image
 from pydantic import BaseModel, Field
 
 import vlm
 from auth import GUEST, account_from, clean_name, is_taken, read_users
 from badges import STAGES, badges_of, read_json, record, write_json
-from doodle import DATA, drawing_index, find_drawings, from_canvas, game_guesser, load_drawings, render, split
+from doodle import DATA, calm, drawing_index, find_drawings, from_canvas, game_guesser, load_drawings, render, split
 
 RESULTS = Path(__file__).parent / "results"
 PLAYS = DATA / "plays"
@@ -92,6 +92,12 @@ def name(word):
 
 def word_out(word):
     return {"en": word, "vi": VI.get(word, "")}
+
+
+async def arrived():
+    """When the request reached the server. It runs before the request waits for a free worker
+    or for the AI, so a busy server never costs a player time."""
+    return time.time()
 
 
 # One model call at a time: the models share one GPU.
@@ -270,6 +276,7 @@ class Run:
         self.start = 0.0
         self.last_image = None
         self.last_guesses = {}
+        self.pending = 0  # drawings sent in time that the AI has not looked at yet
         self.best = None  # (seconds, word, image) of the fastest solved word
         self.summary = None
         self.created = time.time()
@@ -300,9 +307,15 @@ class Run:
         self.start = time.time()
         self.phase = "draw"
         self.last_image, self.last_guesses = None, {}
+        self.pending = 0
 
     def elapsed(self):
         return time.time() - self.start
+
+    def answered(self, index, in_time):
+        """The AI is done with a drawing of word number `index`."""
+        if in_time and self.index == index:
+            self.pending -= 1
 
     def last_word(self):
         return self.total is not None and self.index >= self.total
@@ -341,8 +354,9 @@ class Run:
             out["summary"] = self.finish()
         return out
 
-    def solve(self, image, guesses, rank):
-        elapsed = min(self.elapsed(), self.limit)
+    def solve(self, image, guesses, rank, at):
+        """at: when the drawing reached the server; the AI's own thinking time is free."""
+        elapsed = min(max(0.0, at - self.start), self.limit)
         mult = multiplier(self.streak)
         points = round((10 + 90 * (1 - elapsed / self.limit)) * mult)
         self.score += points
@@ -386,19 +400,36 @@ class Run:
                 out |= {"day": self.day, "counted": counted, "board": board_out(day, self.player)}
             else:
                 stars = stars_for(self.solved)
-                everyone = read_progress()
-                mine = everyone.setdefault(self.player, {})
-                before = mine.get(str(self.stage), 0)
-                if stars > before and self.player != GUEST:
-                    mine[str(self.stage)] = stars
-                    write_json(PROGRESS, everyone)
-                out |= {"stage": self.stage, "stages": STAGES, "stars": stars, "best_stars": max(stars, before),
-                        "passed": stars >= 1, "need": STAGE_PASS, "next": self.stage + 1 if stars and self.stage < STAGES else None}
-        out["badges"] = record(self.player, solved=self.solved, best_streak=self.best_streak, score=self.score,
-                               fastest=self.best[0] if self.best else None, mode=self.mode,
-                               day=self.day if self.mode == "daily" else None, stage=self.stage, stars=stars)
+                out |= {"stage": self.stage, "stages": STAGES, "stars": stars, "best_stars": self.save_stars(stars),
+                        "passed": stars >= 1, "need": STAGE_PASS, "next": self.stage + 1 if stars and self.stage < STAGES else None,
+                        "guest": self.player == GUEST}
+        out["badges"] = self.record(stars)
         self.summary = out
         return out
+
+    def save_stars(self, stars):
+        """Keep the player's best stars on this level; return them. Call with FILES held."""
+        everyone = read_progress()
+        mine = everyone.setdefault(self.player, {})
+        before = mine.get(str(self.stage), 0)
+        if stars > before and self.player != GUEST:
+            mine[str(self.stage)] = stars
+            write_json(PROGRESS, everyone)
+        return max(stars, before)
+
+    def record(self, stars):
+        return record(self.player, solved=self.solved, best_streak=self.best_streak, score=self.score,
+                      fastest=self.best[0] if self.best else None, mode=self.mode,
+                      day=self.day if self.mode == "daily" else None, stage=self.stage, stars=stars)
+
+    def claim(self, player):
+        """A guest passed a level and now gives a name: the stars and badges become that player's."""
+        self.player = player
+        stars = self.summary["stars"]
+        with FILES:
+            best = self.save_stars(stars)
+        self.summary = {**self.summary, "guest": False, "best_stars": best, "badges": self.record(stars)}
+        return self.summary
 
 
 RUNS: dict[str, Run] = {}
@@ -434,6 +465,10 @@ class NewRun(BaseModel):
     player: str = Field("", max_length=100)
     mode: str = Field("challenge", pattern="^(challenge|daily|levels)$")
     stage: int = Field(1, ge=1, le=STAGES)
+
+
+class Claim(BaseModel):
+    player: str = Field(max_length=100)
 
 
 class Canvas(BaseModel):
@@ -500,24 +535,36 @@ def new_run(body: NewRun, authorization: str = Header(default="")):
 
 
 @api.post("/run/{run_id}/guess")
-def run_guess(run_id: str, body: Canvas):
+def run_guess(run_id: str, body: Canvas, at: float = Depends(arrived)):
     run = get_run(run_id)
-    image = decode(body.image)
-    if image is None:
-        return {"guesses": [], "event": None, "state": run.state()}
-    with MODEL:
-        guesses = game_guesser().guess(image, k=5)
     with run.lock:
-        if run.phase != "draw":
-            return {"guesses": guesses_out(guesses), "event": None, "state": run.state()}
-        run.last_image, run.last_guesses = image, guesses
-        elapsed = run.elapsed()
-        if elapsed > run.limit + GRACE:
-            return {"guesses": guesses_out(guesses), **run.fail("time")}
-        rank, ok = judge(guesses, run.word, run.level)
-        if ok:
-            return {"guesses": guesses_out(guesses), **run.solve(image, guesses, rank)}
-        return {"guesses": guesses_out(guesses), "event": None, "near": rank, "state": run.state()}
+        index = run.index
+        in_time = run.phase == "draw" and at <= run.start + run.limit + GRACE
+        run.pending += in_time  # the clock now waits for the AI's answer to this drawing
+    guesses = None
+    try:
+        image = decode(body.image)
+        if image is not None:
+            with MODEL:
+                guesses, shown = game_guesser().read(image, k=5)
+    except Exception:
+        with run.lock:
+            run.answered(index, in_time)
+        raise
+    with run.lock:
+        run.answered(index, in_time)
+        out = {"guesses": guesses_out(shown) if guesses else [], "event": None}
+        if run.phase != "draw" or run.index != index:  # the word ended while the AI was looking
+            return {**out, "state": run.state()}
+        rank = None
+        if guesses:
+            run.last_image, run.last_guesses = image, guesses
+            rank, ok = judge(guesses, run.word, run.level)
+            if ok and in_time:
+                return {**out, **run.solve(image, guesses, rank, at)}
+        if not run.pending and run.elapsed() > run.limit + GRACE:
+            return {**out, **run.fail("time")}
+        return {**out, "near": rank, "state": run.state()}
 
 
 @api.post("/run/{run_id}/next")
@@ -558,7 +605,24 @@ def run_timeout(run_id: str):
             return {"event": None, "state": run.state()}
         if run.elapsed() < run.limit - 1.0:
             return {"event": None, "state": run.state()}  # the page's clock ran ahead; keep playing
+        if run.pending:  # a drawing sent in time is still with the AI: ask again in a moment
+            return {"event": None, "wait": True, "state": run.state()}
         return run.fail("time")
+
+
+@api.post("/run/{run_id}/claim")
+def run_claim(run_id: str, body: Claim):
+    """A guest who passed a level types a name, so the stars are saved and the next level opens."""
+    run = get_run(run_id)
+    player = clean_name(body.player)
+    if not player or player == GUEST:
+        raise HTTPException(400, "Type a name first.")
+    if is_taken(player):
+        raise HTTPException(409, "This name belongs to an account. Sign in to play under it, or pick another name.")
+    with run.lock:
+        if run.player != GUEST or run.mode != "levels" or not run.summary or not run.summary["passed"]:
+            raise HTTPException(400, "There is nothing to save for this game.")
+        return {"player": player, "summary": run.claim(player)}
 
 
 @api.get("/run/{run_id}/caption")
@@ -630,7 +694,7 @@ def free_guess(body: FreeGuess):
     g = game_guesser()
     if not labels:
         with MODEL:
-            return {"guesses": guesses_out(g.guess(image, k=5, use_examples=body.use_examples))}
+            return {"guesses": guesses_out(g.read(image, k=5, use_examples=body.use_examples)[1])}
     with MODEL:  # open vocabulary: any words the player types become the classes
         text = torch.stack([label_vector(w) for w in labels])
         p = (100 * g.embed([image]) @ text.T).softmax(-1)[0]
@@ -725,7 +789,7 @@ def replay(body: ReplayAsk):
     images = [render(drawing, fraction=i / steps) for i in range(1, steps + 1)]
     g = game_guesser()
     with MODEL:
-        p = g.logits(g.embed(images)).softmax(-1)
+        p = calm(g.logits(g.embed(images)))
     frames, first = [], None
     for i in range(steps):
         top = p[i].topk(5)
