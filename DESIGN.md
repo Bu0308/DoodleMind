@@ -79,3 +79,10 @@ Inspired by one-button arcade games: start in one tap, short rounds, a single nu
 - **Levels**: 50 levels in five worlds of ten, each world under its own heading with its star count. Cards show the number, stars and "Easy words · 21 s"; locked levels are dashed, faded and show a lock. The next level to play has a dashed outline, and the page scrolls to it. On phones the cards drop the text and fit five to a row.
 - **Class room**: the join form and the host form sit side by side. In the lobby the canvas shows the room code in large letters and the join address, so a teacher can put it on the projector. The right column lists players with a crown for the host, a tick and the time for those who finished, and the host's "Next word" button.
 - **Result**: the stamp changes by mode ("Daily done!", "Level 2 passed!"), levels show stars and a "Level 3" button, and new badges appear as chips and a toast.
+
+## Landing page (`site/`)
+
+- A separate static page for GitHub Pages; the game's own home stays as it is. English, for teachers and students first, then course reviewers; desktop first (projector), phones too.
+- Same brand: paper #fbf7ee, ink #2b2b2b, button orange #cc4a0b, Mali for headings and Patrick Hand for text (Google Fonts), the robot head `mark.png` as the logo.
+- Every picture is a real screenshot from `figures/`, cropped and saved as WebP in `site/img/`.
+- Sections: hero, one round in three steps, seven modes as tabs, class room, the two models (dark section), how to run it, close. "Get the game" points to the run section until there is an online version.

@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="round" data-ground="sand" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DoodleMind: a drawing game where an AI guesses, for classrooms</title>
+<meta name="description" content="Draw an English word and CLIP guesses after every stroke. Seven modes, a class room for teachers, and it runs offline on one laptop.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DoodleMind, a guess-my-drawing game">
+<meta property="og:description" content="Draw an English word and CLIP guesses after every stroke. Runs offline on one laptop.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/mark.png" type="image/png">
+<meta name="theme-color" content="#fbf7ee">
+<!-- <link rel="canonical" href="https://bu0308.github.io/DoodleMind/"> once the site is published -->
+<meta name="site-kind" content="gaming">
+<meta name="page-type" content="software">
+<!-- Fonts follow the game's DESIGN.md (the brand wins over the dealt Funnel pairing): Mali for headings, Patrick Hand for text -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<style>
+:root {
+  --p-bg: #fbf7ee; --p-surface: #fffdf7; --p-ink: #2b2b2b; --p-muted: #6b645a;
+  --p-accent: #cc4a0b; --p-accent-ink: #ffffff; --p-action: #cc4a0b; --p-action-ink: #ffffff;
+  --p-inv-bg: #2b2b2b; --p-inv-surface: #373737; --p-inv-ink: #fbf7ee; --p-inv-muted: #a5a39e;
+  --p-inv-accent: #cc4a0b; --p-inv-accent-ink: #ffffff; --p-inv-action: #cc4a0b; --p-inv-action-ink: #ffffff;
+  --font-display: "Mali", "Patrick Hand", system-ui, sans-serif;
+  --font-text: "Patrick Hand", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.01em;
+  --display-tracking-xl: -0.02em;
+  --ly-scale: 0.8; /* Mali sets wider than the dealt Funnel face (0.98) */
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
+<!-- page CSS: inside visuals only -->
+<style>
+  body { font-synthesis: none; font-size-adjust: 0.52; }
+  :is(h1, h2, h3, .t-card, .nav__logo, .close__word, .step-num) { font-size-adjust: none; }
+  .nav__logo img { width: 32px; height: 32px; }
+  .menu-card .panel { --p-h: 200px; }
+  .menu-card .frame__img { object-position: 50% 0; }
+  #how .panel { --p-h: 0px; flex: none; aspect-ratio: 5 / 4; background: var(--p-surface); }
+  #how .step { display: contents; }
+  #how .frame__img { object-position: 50% 0; }
+  #contact .close__word { font-size: calc(min(1280px, 100vw - 2 * var(--gut)) / 5.7); line-height: 1.2; }
+  :is(#room, #modes) .band { position: relative; min-height: 0; }
+  /* every game screen shows whole, never cropped: a window with the game's own ink edge */
+  #run .frame { --ratio: calc(860 / 1440 * 100%); overflow: visible; background: none; }
+  #run .frame__img, :is(#room, #modes) .band > img {
+    border: 2px solid var(--ink); border-radius: var(--r-lg); box-shadow: 6px 6px 0 var(--ink); background: #fbf7ee;
+  }
+  #run .frame__img { width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; }
+  :is(#room, #modes) .band { overflow: visible; background: none; container-type: size; }
+  #modes .band { margin-top: var(--s-6); }
+  #modes .wrap { grid-template-columns: minmax(0, 1fr); }
+  #modes .grid > * { min-width: 0; }
+  #modes .tabs { flex-wrap: wrap; }
+  @media (max-width: 1023px) { #modes .grid { row-gap: var(--s-6); } }
+  /* phones: what scrolls into view stops above the fixed action bar */
+  @media (max-width: 639px) { html { scroll-padding-bottom: 96px; } }
+  :is(#room, #modes) .band > img {
+    position: absolute; inset: 0; margin: auto; object-fit: contain;
+    width: min(100cqw - 8px, (100cqh - 8px) * 1440 / 860); height: min(100cqh - 8px, (100cqw - 8px) * 860 / 1440);
+  }
+  #inside .shots { display: grid; gap: var(--s-5); align-content: start; }
+  #inside .shots img { display: block; width: 100%; height: auto; border-radius: var(--r-md); background: #fff; }
+  #run .code { margin: var(--s-5) 0; padding: var(--s-4) 0; border-block: 1px solid var(--line); color: var(--ink);
+               font: 400 15px/1.75 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    #how .grid > .card.span-4:has(> .panel) { grid-column: auto / span 4; }
+  }
+  @media (min-width: 1024px) and (max-width: 1279px) { #run .code { font-size: 14px; } }
+  /* 1024-1279: six tabs do not fit beside the heading, so the words and tabs stack on the left and the screen takes the right */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    #modes .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--gutter); align-items: stretch; }
+    #modes .wrap > .grid { align-content: start; row-gap: var(--s-6); }
+    #modes .wrap > .grid > * { grid-column: 1 / -1; }
+    #modes .band { margin-top: 0; height: auto; }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #how .card--open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); align-content: start; }
+    #how .card--open > .step { display: grid; gap: var(--s-3); align-content: start; }
+    #how .card--open > .panel { margin: 0; }
+    #inside .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
+  }
+    /* the hero shows the whole game screen, never cropped: a window sized to fit the stage, centred */
+    .hero--product .hero__stage.is-window.is-window { margin-inline: 0; margin-bottom: calc(var(--s-6) - var(--hpadb, 64px)); background: none; border-radius: 0; overflow: visible; container-type: size; }
+    .hero--product .hero__stage.is-window > img {
+      inset: 0; margin: auto; object-fit: contain;
+      width: min(100cqw - 8px, (100cqh - 8px) * 1440 / 860); height: min(100cqh - 8px, (100cqw - 8px) * 860 / 1440);
+      border: 2px solid var(--ink); border-radius: var(--r-lg); box-shadow: 6px 6px 0 var(--ink); background: #fbf7ee;
+    }
+  /* tablets and phones: the window takes the width, and the head and the window sit together in the screen's middle */
+  @media (max-width: 1023px) {
+    .hero--product .hero__stage.is-window.is-window { flex: none; min-height: 0; margin-bottom: 0; aspect-ratio: 1440 / 860; }
+    .hero--product .hero__in:has(.is-window) { justify-content: center; }
+    .hero--product .hero__stage.is-window > img, :is(#room, #modes) .band > img { margin: 0; }
+  }
+  @media (max-width: 1023px) { #run .frame { margin-top: var(--s-7); } }
+  @media (max-width: 1023px) {
+    :is(#room, #modes) .band { height: auto; aspect-ratio: 1440 / 860; }
+  }
+  @media (max-width: 639px) {
+    #run .code { font-size: 13px; }
+    #inside .shots img + img { display: none; }
+  }
+</style>
+</head>
+<body>
+<!-- type: software (gaming)
+     deal: hero product (the game's own screenshot as key art), nav nav-cards, close close-word, footer footer-statement,
+           rhythm media-band (#room), buttons pill, mark: the game's own logo (web/mark.png), radius round, ground sand,
+           palette: the game's own colours through start.mjs brand; fonts Mali + Patrick Hand from DESIGN.md
+     moments: line-carries-colour on #inside (ground-inverse): the page turns to the models' dark section as a line climbs -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><img src="img/mark.png" alt="" width="32" height="32">DoodleMind</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#how">Rounds</a></div>
+      <div class="nav__item">
+        <a class="nav__link" href="#modes">Modes <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <a class="menu-card span-4" href="#modes">
+              <div class="panel"><img class="frame__img" src="img/menu-levels.webp" alt="A passed level with two of three stars" width="820" height="490" loading="lazy"></div>
+              <span class="t-card">Levels</span>
+              <span class="t-small muted">50 levels in five worlds, from Warm-up to Master</span>
+            </a>
+            <a class="menu-card span-4" href="#modes">
+              <div class="panel"><img class="frame__img" src="img/menu-badges.webp" alt="The badge page with earned and locked badges" width="820" height="490" loading="lazy"></div>
+              <span class="t-card">Badges</span>
+              <span class="t-small muted">14 badges, from a first game to all 50 levels</span>
+            </a>
+            <a class="menu-card span-4" href="#inside">
+              <div class="panel"><img class="frame__img" src="img/menu-examples.webp" alt="Chart of CLIP's accuracy against the number of example drawings per word" width="820" height="509" loading="lazy"></div>
+              <span class="t-card">Example drawings</span>
+              <span class="t-small muted">How ten drawings per word teach CLIP to read sketches</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#room">Classroom</a></div>
+      <div class="nav__item"><a class="nav__link" href="#inside">Models</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#run">Get the game</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--product" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text hero__in">
+      <div class="hero__head">
+        <div>
+          <h1 id="hero-h">DoodleMind, a guess-my-drawing game</h1>
+          <p class="hero__lead">You draw an English word and CLIP guesses again after every stroke, out of the 345 things it knows. It runs offline on one laptop, and every player on it shares one leaderboard.</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#run">Get the game<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="https://github.com/Bu0308/DoodleMind">See the code on GitHub</a>
+        </div>
+      </div>
+      <!-- CLIENT FILE key art: the game's own screenshot figures/web_thinking.png -->
+      <div class="hero__stage is-window">
+        <img src="img/hero-thinking.webp" srcset="img/hero-thinking-900.webp 900w, img/hero-thinking.webp 1440w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 90vw, 70vw" alt="DoodleMind mid-round: a half-drawn ceiling fan on the canvas, and the orange robot thinking “Oh! Looks like syringe… Just one more stroke!”" width="1440" height="860" fetchpriority="high" data-source="client" data-subject="the game's playing screen">
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="how" style="--hm: 2" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="how-h">A round of the game in three steps</h2>
+        <p>A run gives you three hearts. A missed or skipped word costs one.</p>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-4">
+          <div class="step">
+            <span class="step-num">1</span>
+            <h3 class="t-card">Draw the word in 20 seconds</h3>
+            <p>The card names an English word, such as crown. Draw it with a mouse, a finger or a pen.</p>
+          </div>
+          <div class="panel"><img class="frame__img" src="img/step-draw.webp?v=2" srcset="img/step-draw-600.webp?v=2 600w, img/step-draw.webp?v=2 780w" sizes="(max-width: 639px) 342px, 410px" alt="The word card says crown, the clock shows 18 and the robot waits for the first stroke" width="780" height="624" loading="lazy" data-source="client"></div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <div class="step">
+            <span class="step-num">2</span>
+            <h3 class="t-card">Watch the AI guess each stroke</h3>
+            <p>After every stroke the robot says CLIP&#8217;s best guess out loud. A guess takes about 45&nbsp;ms.</p>
+          </div>
+          <div class="panel"><img class="frame__img" src="img/step-guess.webp?v=2" alt="The robot smiles under its bubble: “Ceiling fan! Did I get it? Got it in 5 seconds”" width="600" height="480" loading="lazy" data-source="client"></div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <div class="step">
+            <span class="step-num">3</span>
+            <h3 class="t-card">Score up to x3 before time runs out</h3>
+            <p>Points grow with the time left and with words in a row. Your best run goes on the shared board.</p>
+          </div>
+          <div class="panel"><img class="frame__img" src="img/step-score.webp?v=2" alt="The result card: 148 points, 2 of 5 solved, a new best and a new badge" width="470" height="376" loading="lazy" data-source="client"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2m" id="modes" aria-labelledby="modes-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5">
+          <div class="section-head">
+            <h2 id="modes-h">Seven game modes, each with its own robot</h2>
+            <p>Four ways to play and three ways to look inside the AI. The class room has its own section below.</p>
+          </div>
+        </div>
+        <div class="span-7 start-6">
+          <div class="tabs" role="tablist" aria-label="Modes">
+            <button class="tab" type="button" role="tab" id="tab-1" aria-selected="true" aria-controls="panel-1 screen-1">Challenge</button>
+            <button class="tab" type="button" role="tab" id="tab-2" aria-selected="false" aria-controls="panel-2 screen-2" tabindex="-1">Daily</button>
+            <button class="tab" type="button" role="tab" id="tab-3" aria-selected="false" aria-controls="panel-3 screen-3" tabindex="-1">Levels</button>
+            <button class="tab" type="button" role="tab" id="tab-4" aria-selected="false" aria-controls="panel-4 screen-4" tabindex="-1">Free draw</button>
+            <button class="tab" type="button" role="tab" id="tab-5" aria-selected="false" aria-controls="panel-5 screen-5" tabindex="-1">AI draws</button>
+            <button class="tab" type="button" role="tab" id="tab-6" aria-selected="false" aria-controls="panel-6 screen-6" tabindex="-1">AI thinks</button>
+          </div>
+          <div class="stack-4" style="margin-top: var(--s-5)">
+            <p role="tabpanel" id="panel-1" aria-labelledby="tab-1">Word after word with three hearts; the clock loses a second per word solved. One board for all players keeps each best run and shows the top 10 and your rank.</p>
+            <p role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>The same 10 words for everyone today, 20 seconds each and no hearts. Today's board ranks every player's first try.</p>
+            <p role="tabpanel" id="panel-3" aria-labelledby="tab-3" hidden>50 levels of 5 words in five worlds. Three words pass a level and open the next; all five give three stars.</p>
+            <p role="tabpanel" id="panel-4" aria-labelledby="tab-4" hidden>Draw anything and ask about it. BLIP writes a caption, answers questions in English and shows where it looks.</p>
+            <p role="tabpanel" id="panel-5" aria-labelledby="tab-5" hidden>Type a word. The AI finds the closest of 13,800 real Quick, Draw! drawings and redraws it stroke by stroke.</p>
+            <p role="tabpanel" id="panel-6" aria-labelledby="tab-6" hidden>Replay a real drawing in the order it was drawn and watch CLIP change its mind as the strokes come in.</p>
+          </div>
+        </div>
+      </div>
+      <div class="band fill">
+        <img id="screen-1" src="img/mode-challenge.webp?v=2" srcset="img/mode-challenge-760.webp?v=2 760w, img/mode-challenge.webp?v=2 1440w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 90vw, 66vw" alt="The home page laid out like a notebook, with Play now and the leaderboard" width="1440" height="860" loading="lazy" data-source="client">
+        <img id="screen-2" src="img/mode-daily.webp?v=2" srcset="img/mode-daily-760.webp?v=2 760w, img/mode-daily.webp?v=2 1440w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 90vw, 66vw" alt="The daily challenge with today's ten words and today's board" width="1440" height="860" loading="lazy" hidden data-source="client">
+        <img id="screen-3" src="img/mode-levels.webp?v=2" srcset="img/mode-levels-760.webp?v=2 760w, img/mode-levels.webp?v=2 1440w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 90vw, 66vw" alt="Fifty level cards in five worlds, with stars and locks" width="1440" height="860" loading="lazy" hidden data-source="client">
+        <img id="screen-4" src="img/mode-free.webp?v=2" srcset="img/mode-free-760.webp?v=2 760w, img/mode-free.webp?v=2 1440w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 90vw, 66vw" alt="Free draw: a butterfly, CLIP's guess and BLIP's heatmap in the robot's bubble" width="1440" height="860" loading="lazy" hidden data-source="client">
+        <img id="screen-5" src="img/mode-draw.webp?v=2" srcset="img/mode-draw-760.webp?v=2 760w, img/mode-draw.webp?v=2 1440w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 90vw, 66vw" alt="AI draws: the word cat redrawn from a real Quick, Draw! drawing" width="1440" height="860" loading="lazy" hidden data-source="client">
+        <img id="screen-6" src="img/mode-replay.webp?v=2" srcset="img/mode-replay-760.webp?v=2 760w, img/mode-replay.webp?v=2 1440w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 90vw, 66vw" alt="AI thinks: a cat replayed stroke by stroke with CLIP's five guesses as bars" width="1440" height="860" loading="lazy" hidden data-source="client">
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="room" aria-labelledby="room-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="room-h">One game for the whole class at once</h2>
+        <p>Put the 4-letter room code on the projector and students join from phones or laptops on the same Wi-Fi. Each word lasts 30&nbsp;seconds, and the room ranks every player live.</p>
+      </div>
+      <div class="band fill">
+        <img src="img/room-lobby.webp" srcset="img/room-lobby-800.webp 800w, img/room-lobby.webp 1440w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 90vw, 66vw" alt="A class room lobby: the code PTVM in large letters, the join address and four teams waiting" width="1440" height="860" loading="lazy" data-source="client" data-subject="the class room lobby">
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="inside" aria-labelledby="inside-h" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}'>
+    <div class="wrap grid grid--top">
+      <div class="span-5">
+        <div class="section-head">
+          <h2 id="inside-h">CLIP guesses the drawing and BLIP explains it</h2>
+          <p>Neither model is retrained. Ten example drawings per word lift CLIP's first guess from 22.0% to 41.4%; BLIP writes captions and heatmaps.</p>
+        </div>
+        <ul class="rows">
+          <li><span class="rows__name">Half-finished drawings</span><span class="rows__value">29.1% at 80% of the ink</span></li>
+          <li><span class="rows__name">Text prompts alone</span><span class="rows__value">17.6% at 80% of the ink</span></li>
+          <li><span class="rows__name">Words in the game</span><span class="rows__value">173 of 345</span></li>
+        </ul>
+      </div>
+      <div class="shots span-7 start-6">
+        <img src="img/chart-early.webp" srcset="img/chart-early-600.webp 600w, img/chart-early.webp 1256w" sizes="(max-width: 639px) 100vw, 740px" alt="Line chart: with example drawings CLIP is right more often at every share of the ink, reaching 43% on finished drawings against 26% with text alone" width="1256" height="521" loading="lazy" data-source="client">
+        <img src="img/heatmaps.webp" srcset="img/heatmaps-760.webp 760w, img/heatmaps.webp 1256w" sizes="(max-width: 639px) 100vw, 740px" alt="BLIP heatmaps over four sketches, a cat, a bicycle, a house and a snail, with warm spots on the strokes it reads" width="1256" height="335" loading="lazy" data-source="client">
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="run" aria-labelledby="run-h">
+    <div class="wrap grid grid--top">
+      <div class="section-head">
+        <h2 id="run-h">The game runs offline on your laptop</h2>
+        <p>One download of about 2&nbsp;GB of models and 7&nbsp;MB of drawings, then no internet. With <span style="white-space: nowrap">--lan</span>, phones on the same Wi-Fi join the same board.</p>
+      </div>
+      <div class="span-5">
+        <pre class="code" aria-label="Commands to install and start DoodleMind">python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python download.py
+.venv/bin/python app.py
+.venv/bin/python app.py --lan</pre>
+        <a class="link" href="https://github.com/Bu0308/DoodleMind/archive/refs/heads/main.zip">Download the code as a zip</a>
+      </div>
+      <div class="frame frame--photo span-7 start-6">
+        <img class="frame__img" src="img/run-room.webp?v=2" srcset="img/run-room-760.webp?v=2 760w, img/run-room.webp?v=2 1440w" sizes="(max-width: 639px) 92vw, (max-width: 1023px) 90vw, 52vw" alt="Four teams in one room drawing light bulb, with live scores beside the canvas" width="1440" height="860" loading="lazy" data-source="client">
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement g2m" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Play DoodleMind in your next lesson</h2><p class="t-lead">Five commands, then open 127.0.0.1:7860 in a browser.</p></div>
+        <a class="btn btn--primary" href="#run">Get the game<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">DoodleMind</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><img src="img/mark.png" alt="" width="32" height="32" loading="lazy">DoodleMind</a>
+          <p class="footer__lede">Made by Minh Quan Le for the Computer Vision course at Ton Duc Thang University.</p>
+        </div>
+        <div class="span-3 start-7 footer__col"><h3>Play</h3><ul><li><a href="#how">Rounds</a></li><li><a href="#modes">Modes</a></li><li><a href="#room">Classroom</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Project</h3><ul><li><a href="#inside">Models</a></li><li><a href="https://github.com/Bu0308/DoodleMind">See the code on GitHub</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 DoodleMind</span>
+        <div class="socials"></div>
+        <a class="credits" href="https://github.com/googlecreativelab/quickdraw-dataset">Drawings from Google's Quick, Draw! dataset, CC BY 4.0</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Quick actions">
+  <a class="btn btn--primary" href="#run">Get the game</a>
+</nav>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>
